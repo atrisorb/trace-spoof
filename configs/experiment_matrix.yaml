@@ -25,9 +25,12 @@ corpus:
       dataset_id: "facebook/multilingual_librispeech"
       config: "italian"
       split: "test"
+      extra_splits: ["dev"]
       license: "CC-BY-4.0"
       num_speakers: 10        # 5 male, 5 female
       utterances_per_speaker: 25
+      eval_min_duration_s: 10.0
+      eval_max_duration_s: 15.0
   enrollment:
     min_duration_s: 11.0
     max_duration_s: 16.0

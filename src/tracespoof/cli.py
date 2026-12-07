@@ -11,6 +11,7 @@ from rich.table import Table
 
 from tracespoof import __version__
 from tracespoof.pipelines.p0_bootstrap import run_p0
+from tracespoof.pipelines.p1_curation import run_p1
 
 app = typer.Typer(
     name="tracespoof",
@@ -124,8 +125,35 @@ def run(
             raise typer.Exit(code=1)
         return
 
+    if target == "P1":
+        res = run_p1(experiment_config=config)
+        table = Table(title="Pipeline P1 / Gate G1")
+        table.add_column("Metric", style="bold")
+        table.add_column("Value")
+        for key in (
+            "speakers_total",
+            "speakers_breakdown",
+            "prompts_total",
+            "bonafide_masters_total",
+            "demand_tracks",
+            "video_stem_tracks",
+            "cloned_profiles",
+            "designed_profiles",
+            "unmatched_tokens",
+        ):
+            table.add_row(key, str(res.metrics.get(key)))
+        console.print(table)
+        if res.passed:
+            console.print("[bold green]Gate G1 PASSED.[/bold green]")
+        else:
+            console.print("[bold red]Gate G1 FAILED:[/bold red]")
+            for f in res.failures:
+                console.print(f"  - {f}")
+            raise typer.Exit(code=1)
+        return
+
     console.print(
-        f"[yellow]Pipeline '{target}' is not yet implemented (currently available: P0).[/yellow]"
+        f"[yellow]Pipeline '{target}' is not yet implemented (currently available: P0, P1).[/yellow]"
     )
     raise typer.Exit(code=2)
 

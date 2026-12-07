@@ -40,9 +40,12 @@ class LanguageCorpusConfig(StrictConfigModel):
     dataset_id: str
     config: str | None = None
     split: str
+    extra_splits: list[str] = Field(default_factory=list)
     license: str
     num_speakers: int = Field(gt=0)
     utterances_per_speaker: int = Field(gt=0)
+    eval_min_duration_s: float | None = Field(default=None, gt=0)
+    eval_max_duration_s: float | None = Field(default=None, gt=0)
 
 
 class EnrollmentConfig(StrictConfigModel):
