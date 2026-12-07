@@ -6,6 +6,7 @@ import base64
 import json
 from pathlib import Path
 from typing import Any, Self
+from urllib.parse import urljoin
 
 import httpx
 
@@ -198,6 +199,52 @@ class VoiceStudioMCPClient:
             {"name": name, "description": description, "language": lang},
         )
 
+    def transcribe(
+        self,
+        wav_path: str,
+        lang: str | None = None,
+    ) -> dict[str, Any]:
+        raw = Path(wav_path).read_bytes()
+        args: dict[str, Any] = {
+            "audio_base64": base64.b64encode(raw).decode("ascii"),
+        }
+        if lang:
+            args["language"] = lang
+        return self.call_tool("transcribe", args)
+
+    def _extract_wav_bytes(self, res: dict[str, Any]) -> bytes:
+        """Extract raw WAV bytes from VoiceStudio generate_speech result across output modes."""
+        for key in ("audio_base64", "wav_base64", "data", "blob"):
+            val = res.get(key)
+            if isinstance(val, str) and len(val) > 64:
+                return base64.b64decode(val)
+
+        for key in ("file_path", "path", "audio_path"):
+            val = res.get(key)
+            if isinstance(val, str) and Path(val).exists():
+                return Path(val).read_bytes()
+
+        for key in ("audio_url", "url"):
+            val = res.get(key)
+            if isinstance(val, str) and val:
+                full_url = urljoin(self.mcp_url, val)
+                r = self._http.get(full_url)
+                r.raise_for_status()
+                return r.content
+
+        # Check raw MCP content list for embedded binary resource
+        for item in res.get("content", []):
+            if isinstance(item, dict):
+                if isinstance(item.get("data"), str):
+                    return base64.b64decode(item["data"])
+                resource = item.get("resource")
+                if isinstance(resource, dict) and isinstance(resource.get("blob"), str):
+                    return base64.b64decode(resource["blob"])
+
+        raise VoiceStudioMCPError(
+            f"generate_speech returned no decodable audio payload (keys={sorted(res.keys())})"
+        )
+
     def synthesize(
         self,
         text: str,
@@ -209,7 +256,7 @@ class VoiceStudioMCPClient:
         speed: float = 1.0,
         trim_engine_silence: bool = True,
     ) -> dict[str, Any]:
-        return self.call_tool(
+        res = self.call_tool(
             "generate_speech",
             {
                 "text": text,
@@ -219,6 +266,16 @@ class VoiceStudioMCPClient:
                 "speed": speed,
                 "format": "wav",
                 "trim_engine_silence": trim_engine_silence,
-                "output_path": str(Path(out_wav).resolve()),
             },
         )
+        wav_bytes = self._extract_wav_bytes(res)
+        if len(wav_bytes) < 44 or wav_bytes[:4] != b"RIFF":
+            raise VoiceStudioMCPError(
+                f"Invalid RIFF/WAVE payload received ({len(wav_bytes)} bytes)"
+            )
+        target = Path(out_wav)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        part = target.with_suffix(target.suffix + ".part")
+        part.write_bytes(wav_bytes)
+        part.replace(target)
+        return res

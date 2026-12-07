@@ -12,6 +12,7 @@ from rich.table import Table
 from tracespoof import __version__
 from tracespoof.pipelines.p0_bootstrap import run_p0
 from tracespoof.pipelines.p1_curation import run_p1
+from tracespoof.pipelines.p2_synthesis import run_p2
 
 app = typer.Typer(
     name="tracespoof",
@@ -115,6 +116,13 @@ def run(
             help="Optional path to experiment_matrix.yaml.",
         ),
     ] = None,
+    limit: Annotated[
+        int | None,
+        typer.Option(
+            "--limit",
+            help="Optional max items to process in this run (for resumable block execution).",
+        ),
+    ] = None,
 ) -> None:
     """Execute one or more TRACE-Spoof benchmark pipelines with gate enforcement."""
     target = pipeline.upper()
@@ -152,8 +160,33 @@ def run(
             raise typer.Exit(code=1)
         return
 
+    if target == "P2":
+        res_p2 = run_p2(experiment_config=config, limit=limit)
+        table = Table(title="Pipeline P2 / Gate G2")
+        table.add_column("Metric", style="bold")
+        table.add_column("Value")
+        for key in (
+            "validated_total",
+            "counts_by_source",
+            "succeeded_this_run",
+            "failed_qc_this_run",
+            "missing_files",
+            "sha_mismatches",
+            "asr_qc",
+        ):
+            table.add_row(key, str(res_p2.metrics.get(key)))
+        console.print(table)
+        if res_p2.passed:
+            console.print("[bold green]Gate G2 PASSED.[/bold green]")
+        else:
+            console.print("[bold yellow]Gate G2 NOT YET PASSED:[/bold yellow]")
+            for f in res_p2.failures:
+                console.print(f"  - {f}")
+            raise typer.Exit(code=1)
+        return
+
     console.print(
-        f"[yellow]Pipeline '{target}' is not yet implemented (currently available: P0, P1).[/yellow]"
+        f"[yellow]Pipeline '{target}' is not yet implemented (currently available: P0, P1, P2).[/yellow]"
     )
     raise typer.Exit(code=2)
 
