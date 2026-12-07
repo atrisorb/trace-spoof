@@ -1,0 +1,184 @@
+"""Public CLI entrypoint for TRACE-Spoof (`tracespoof`)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Annotated
+
+import typer
+from rich.console import Console
+from rich.table import Table
+
+from tracespoof import __version__
+from tracespoof.pipelines.p0_bootstrap import run_p0
+
+app = typer.Typer(
+    name="tracespoof",
+    help="TRACE-Spoof: Speech Anti-Spoofing Benchmark & Auditing Toolkit.",
+    no_args_is_help=True,
+)
+console = Console()
+
+
+def _render_p0_summary(result) -> None:  # type: ignore[no-untyped-def]
+    table = Table(title=f"Pipeline P0 / Gate G0 ({result.run_id})")
+    table.add_column("Check", style="bold")
+    table.add_column("Value")
+    table.add_column("Status")
+
+    gpu = result.metrics["gpu"]
+    ff = result.metrics["ffmpeg"]
+    disk = result.metrics["disk"]
+    vs = result.metrics["voicestudio"]
+
+    table.add_row(
+        "PyTorch CUDA",
+        f"{gpu['gpu_name']} (driver {gpu['driver_version']}, free {gpu['free_vram_mib']} MiB)",
+        "[green]PASS[/green]" if gpu["cuda_available"] else "[red]FAIL[/red]",
+    )
+    table.add_row(
+        "FFmpeg libopus + soxr",
+        ff["ffmpeg_version"],
+        "[green]PASS[/green]" if (ff["has_libopus"] and ff["has_soxr"]) else "[red]FAIL[/red]",
+    )
+    table.add_row(
+        "Free Disk Space",
+        f"{disk['free_disk_gb']} GB (min {disk['min_required_gb']} GB)",
+        "[green]PASS[/green]"
+        if disk["free_disk_gb"] >= disk["min_required_gb"]
+        else "[red]FAIL[/red]",
+    )
+    table.add_row(
+        "VoiceStudio MCP",
+        f"status={vs['status']}, engine={vs['engine']}, version={vs['version']}",
+        "[green]PASS[/green]"
+        if vs["status"] in ("ok", "skipped")
+        else "[red]FAIL[/red]",
+    )
+    console.print(table)
+
+    if result.passed:
+        console.print("[bold green]Gate G0 PASSED.[/bold green]")
+    else:
+        console.print("[bold red]Gate G0 FAILED:[/bold red]")
+        for f in result.failures:
+            console.print(f"  - {f}")
+
+
+@app.command()
+def version() -> None:
+    """Print the installed tracespoof version."""
+    console.print(f"tracespoof {__version__}")
+
+
+@app.command()
+def init(
+    config: Annotated[
+        Path | None,
+        typer.Option(
+            "--config",
+            "-c",
+            help="Path to experiment_matrix.yaml (defaults to configs/experiment_matrix.yaml).",
+        ),
+    ] = None,
+    skip_voicestudio: Annotated[
+        bool,
+        typer.Option(
+            "--skip-voicestudio",
+            help="Skip VoiceStudio MCP check (for offline/CI diagnostics only).",
+        ),
+    ] = False,
+) -> None:
+    """Run Pipeline P0: validate configs, initialize manifest.duckdb, and verify Gate G0."""
+    result = run_p0(experiment_config=config, skip_voicestudio=skip_voicestudio)
+    _render_p0_summary(result)
+    if not result.passed:
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def run(
+    pipeline: Annotated[
+        str,
+        typer.Option(
+            "--pipeline",
+            "-p",
+            help="Pipeline to execute: P0, P1, P2, P3, P4, P5, P6, P7, or ALL.",
+        ),
+    ],
+    config: Annotated[
+        Path | None,
+        typer.Option(
+            "--config",
+            "-c",
+            help="Optional path to experiment_matrix.yaml.",
+        ),
+    ] = None,
+) -> None:
+    """Execute one or more TRACE-Spoof benchmark pipelines with gate enforcement."""
+    target = pipeline.upper()
+    if target == "P0":
+        result = run_p0(experiment_config=config)
+        _render_p0_summary(result)
+        if not result.passed:
+            raise typer.Exit(code=1)
+        return
+
+    console.print(
+        f"[yellow]Pipeline '{target}' is not yet implemented (currently available: P0).[/yellow]"
+    )
+    raise typer.Exit(code=2)
+
+
+@app.command()
+def degrade(
+    input_dir: Annotated[Path, typer.Argument(help="Directory of input WAV files.")],
+    output_dir: Annotated[Path, typer.Argument(help="Output directory for degraded files.")],
+    preset: Annotated[
+        str,
+        typer.Option(
+            "--preset",
+            help="Degradation preset: whatsapp-opus32 | voip-opus16 | dubbing-bg05.",
+        ),
+    ] = "whatsapp-opus32",
+) -> None:
+    """Apply standalone ITU-R BS.1770-4 + ITU-T P.56 SNR + libopus degradation chain."""
+    console.print(
+        f"[yellow]degrade ({preset}) will be implemented in Milestone M4 (P3). "
+        f"Received: {input_dir} -> {output_dir}[/yellow]"
+    )
+    raise typer.Exit(code=2)
+
+
+@app.command()
+def audit(
+    detector_onnx: Annotated[
+        Path,
+        typer.Option("--detector-onnx", help="Path to ONNX detector model."),
+    ],
+    manifest: Annotated[
+        Path,
+        typer.Option("--manifest", help="Path to manifest.duckdb."),
+    ] = Path("data/store/manifest.duckdb"),
+    out: Annotated[
+        Path,
+        typer.Option("--out", help="Output directory for audit report."),
+    ] = Path("report"),
+) -> None:
+    """Audit an external ONNX spoof detector against the TRACE-Spoof matrix."""
+    console.print(
+        f"[yellow]audit will be implemented in Milestone M5/M6 (P4/P6). "
+        f"Received: {detector_onnx}, {manifest}, {out}[/yellow]"
+    )
+    raise typer.Exit(code=2)
+
+
+@app.command()
+def report() -> None:
+    """Regenerate LaTeX tables, result macros, and vector figures from Parquet stores."""
+    console.print("[yellow]report will be implemented in Milestone M6 (P6).[/yellow]")
+    raise typer.Exit(code=2)
+
+
+if __name__ == "__main__":
+    app()

@@ -1,0 +1,38 @@
+hardware_guard:
+  min_free_vram_mib: 3200
+  sample_rate_hz: 16000
+  window_samples: 64600       # ~4.0375s standard ASVspoof / AASIST / SSL-AASIST
+  multi_crop_eval: 3          # Media deterministica su 3 crop equidistanti per audio > 4.5s
+
+detectors:
+  aasist:
+    family: "raw_graph_attention"
+    repo_source: "clovaai/aasist"
+    weights_file: "data/checkpoints/AASIST.pth"
+    precision: "fp32"         # 297K params (~400 MiB VRAM), fp32 per stabilita' Sinc/Graph
+    batch_size: 16
+    score_polarity: "positive_bonafide"
+
+  rawnet2:
+    family: "raw_sincconv_gru"
+    repo_source: "asvspoof-baseline/rawnet2"
+    weights_file: "data/checkpoints/RawNet2.pth"
+    precision: "fp32"         # ~600 MiB VRAM
+    batch_size: 16
+    score_polarity: "positive_bonafide"
+
+  ssl_aasist_xlsr:
+    family: "ssl_wav2vec2_graph"
+    backbone_hf: "facebook/wav2vec2-xls-r-300m"
+    weights_file: "data/checkpoints/SSL_AASIST_LA.pth"
+    precision: "fp16"         # ~1.85 GiB VRAM in fp16 a batch_size=6 sulla GTX 1650
+    batch_size: 6
+    score_polarity: "positive_bonafide"
+
+  wavlm_forensic:
+    family: "ssl_denoising_attentive"
+    backbone_hf: "microsoft/wavlm-base-plus"
+    weights_file: "data/checkpoints/WavLM_BasePlus_Spoof.pth"
+    precision: "fp16"         # ~1.10 GiB VRAM in fp16 a batch_size=8
+    batch_size: 8
+    score_polarity: "positive_bonafide"

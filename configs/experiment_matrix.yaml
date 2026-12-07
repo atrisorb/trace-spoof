@@ -1,0 +1,93 @@
+project:
+  name: "TRACE-Spoof"
+  version: "1.0.0"
+  master_seed: 20261207
+  code_license: "Apache-2.0"
+  benchmark_license: "CC-BY-NC-4.0"
+
+voicestudio:
+  mcp_url: "http://127.0.0.1:3802/mcp/"
+  client_id_header: "claude-code"
+  primary_engine: "omnivoice"
+  ablation_engine: "supertonic3"
+  request_timeout_s: 180
+  max_retries: 2
+
+corpus:
+  languages:
+    en:
+      dataset_id: "openslr/librispeech_asr"
+      split: "test.clean"
+      license: "CC-BY-4.0"
+      num_speakers: 10        # 5 male, 5 female
+      utterances_per_speaker: 25
+    it:
+      dataset_id: "facebook/multilingual_librispeech"
+      config: "italian"
+      split: "test"
+      license: "CC-BY-4.0"
+      num_speakers: 10        # 5 male, 5 female
+      utterances_per_speaker: 25
+  enrollment:
+    min_duration_s: 11.0
+    max_duration_s: 16.0
+    min_snr_db: 25.0
+  eval_utterance:
+    min_duration_s: 3.5
+    max_duration_s: 9.5
+
+synthesis:
+  diffusion_steps: [8, 16, 32]
+  speed: 1.0
+  format: "wav"
+  trim_engine_silence: true
+  qc_min_rms_dbfs: -45.0
+  qc_peak_ceiling_dbfs: -0.5
+  qc_asr_sample_rate: 0.10    # Verifica ASR automatica sul 10% stratificato + outlier durata
+
+dsp_channels:
+  target_sample_rate_hz: 16000
+  archive_sample_rate_hz: 24000
+  target_lufs: -23.0
+  true_peak_limit_dbtp: -1.0
+  conditions:
+    C0_clean_wav:
+      bg_snr_db: null
+      codec: "pcm_s16le"
+      bitrate_kbps: null
+    C1_opus_16k:
+      bg_snr_db: null
+      codec: "libopus"
+      bitrate_kbps: 16
+      opus_app: "voip"
+    C2_opus_32k:
+      bg_snr_db: null
+      codec: "libopus"
+      bitrate_kbps: 32
+      opus_app: "audio"
+    C3a_bg15_wav:
+      bg_snr_db: 15.0
+      codec: "pcm_s16le"
+      bitrate_kbps: null
+    C3b_bg05_wav:
+      bg_snr_db: 5.0
+      codec: "pcm_s16le"
+      bitrate_kbps: null
+    C4a_wild15_opus32:
+      bg_snr_db: 15.0
+      codec: "libopus"
+      bitrate_kbps: 32
+      opus_app: "audio"
+    C4b_wild05_opus32:
+      bg_snr_db: 5.0
+      codec: "libopus"
+      bitrate_kbps: 32
+      opus_app: "audio"
+
+evaluation:
+  bootstrap_iterations: 2000
+  confidence_level: 0.95
+  asvspoof5_dcf:
+    p_target: 0.95
+    c_miss: 1.0
+    c_fa: 10.0
