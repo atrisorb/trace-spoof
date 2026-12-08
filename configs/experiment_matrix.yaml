@@ -10,7 +10,7 @@ voicestudio:
   client_id_header: "claude-code"
   primary_engine: "omnivoice"
   ablation_engine: "supertonic3"
-  request_timeout_s: 180
+  request_timeout_s: 600
   max_retries: 2
 
 corpus:

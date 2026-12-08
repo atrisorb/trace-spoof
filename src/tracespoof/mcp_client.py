@@ -24,7 +24,7 @@ class VoiceStudioMCPClient:
         self,
         mcp_url: str = "http://127.0.0.1:3802/mcp/",
         client_id: str = "claude-code",
-        timeout_s: float = 180.0,
+        timeout_s: float = 600.0,
     ) -> None:
         self.mcp_url = mcp_url
         self.client_id = client_id
