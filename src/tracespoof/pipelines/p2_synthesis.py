@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import httpx
 import numpy as np
 import soundfile as sf
 from rich.console import Console
@@ -22,9 +23,13 @@ from tracespoof.dsp.audio_io import (
     deterministic_rank,
     sha256_file,
 )
-from tracespoof.mcp_client import VoiceStudioMCPClient
+from tracespoof.mcp_client import VoiceStudioMCPClient, VoiceStudioMCPError
 
 console = Console()
+
+# Abort the run (gracefully, still recording G2) after this many consecutive tasks
+# fail purely because of transport/MCP errors: VoiceStudio is most likely down.
+MAX_CONSECUTIVE_TRANSPORT_FAILURES = 5
 
 MIN_DURATION_RATIO = 0.40
 MAX_DURATION_RATIO = 2.60
@@ -371,6 +376,9 @@ def run_p2(
 
         failed_qc_count = 0
         succeeded_now = 0
+        transport_errors = 0
+        consecutive_transport_failures = 0
+        aborted_reason: str | None = None
 
         if pending:
             with (
@@ -394,18 +402,35 @@ def run_p2(
                     stats: dict[str, Any] = {}
                     gen_time = 0.0
                     last_reason = ""
+                    task_had_transport_error_only = True
 
                     for attempt in range(vs.max_retries + 1):
                         t0 = time.perf_counter()
-                        resp = client.synthesize(
-                            text=item.transcript,
-                            profile_id=item.voicestudio_profile_id,
-                            lang=item.lang,
-                            steps=item.diffusion_steps,
-                            out_wav=str(out_wav),
-                            speed=syn.speed,
-                            trim_engine_silence=syn.trim_engine_silence,
-                        )
+                        try:
+                            resp = client.synthesize(
+                                text=item.transcript,
+                                profile_id=item.voicestudio_profile_id,
+                                lang=item.lang,
+                                steps=item.diffusion_steps,
+                                out_wav=str(out_wav),
+                                speed=syn.speed,
+                                trim_engine_silence=syn.trim_engine_silence,
+                            )
+                        except KeyboardInterrupt:
+                            aborted_reason = "interrupted by user (Ctrl+C)"
+                            break
+                        except (VoiceStudioMCPError, httpx.HTTPError) as exc:
+                            transport_errors += 1
+                            last_reason = f"transport/MCP error: {type(exc).__name__}: {exc}"
+                            ok = False
+                            if attempt < vs.max_retries:
+                                console.print(
+                                    f"  [yellow]MCP retry {attempt + 1}/{vs.max_retries} for "
+                                    f"{item.master_id}: {last_reason}[/yellow]"
+                                )
+                                time.sleep(min(30.0, 5.0 * (attempt + 1)))
+                            continue
+                        task_had_transport_error_only = False
                         gen_time = float(
                             resp.get("generation_time_s") or (time.perf_counter() - t0)
                         )
@@ -423,6 +448,26 @@ def run_p2(
                                 f"  [yellow]QC retry {attempt + 1}/{vs.max_retries} for "
                                 f"{item.master_id}: {last_reason}[/yellow]"
                             )
+
+                    if aborted_reason:
+                        break
+
+                    if not ok and task_had_transport_error_only:
+                        # Do not persist a row: the task stays pending for the next resume.
+                        consecutive_transport_failures += 1
+                        console.print(
+                            f"  [red]SKIPPED {item.master_id} (will retry on resume): "
+                            f"{last_reason}[/red]"
+                        )
+                        progress.advance(p_task)
+                        if consecutive_transport_failures >= MAX_CONSECUTIVE_TRANSPORT_FAILURES:
+                            aborted_reason = (
+                                f"{consecutive_transport_failures} consecutive VoiceStudio "
+                                "transport failures (backend down?)"
+                            )
+                            break
+                        continue
+                    consecutive_transport_failures = 0
 
                     status = "VALIDATED" if ok else "FAILED_QC"
                     if ok:
@@ -463,6 +508,10 @@ def run_p2(
                     )
                     progress.advance(p_task)
 
+        if aborted_reason:
+            console.print(f"[bold yellow]P2 stopped early: {aborted_reason}. "
+                          "Re-run the same command to resume.[/bold yellow]")
+
         # Gate G2 verification
         passed, g2_metrics, failures = _verify_gate_g2(db, root)
 
@@ -481,6 +530,8 @@ def run_p2(
             **g2_metrics,
             "succeeded_this_run": succeeded_now,
             "failed_qc_this_run": failed_qc_count,
+            "transport_errors_this_run": transport_errors,
+            "aborted_reason": aborted_reason,
             "asr_qc": asr_stats,
             "failures": failures,
         }

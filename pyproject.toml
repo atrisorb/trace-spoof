@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "tracespoof"
 version = "0.1.0"
 description = "TRACE-Spoof: Speech Anti-Spoofing Benchmark & Auditing Toolkit across Diffusion Trajectories, Voice Genesis, and In-the-Wild Opus Channels"
-readme = "plan.md"
+readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = "==3.12.*"
 dependencies = [

@@ -1,0 +1,170 @@
+# TRACE-Spoof
+
+**T**rajectory, **R**eal-world **A**coustics, **C**odec & **E**ntity-genesis Benchmark for Speech Anti-Spoofing.
+
+> Working paper: *"TRACE-Spoof: Auditing Speech Deepfake Detectors Across Diffusion Trajectories,
+> Phantom Voice Design, and In-the-Wild Opus Channels"* (target: Interspeech / ICASSP / ASVspoof Workshop).
+
+TRACE-Spoof is a controlled, bilingual (EN + IT) factorial benchmark and an open-source toolkit
+(`tracespoof`) for **auditing** speech deepfake detectors. It measures how detector performance shifts
+along three axes that existing benchmarks (ASVspoof 2019/2021/5, MLAAD, WaveFake) mostly treat as fixed:
+
+1. **Diffusion trajectory**: the same TTS engine sampled at `steps ∈ {8, 16, 32}`.
+2. **Identity genesis**: zero-shot **cloned** voices vs parametric **designed** *Phantom Speakers*
+   (voices with no real human counterpart), same engine.
+3. **Real-world channel**: ambient/dubbing background mixing and `libopus` compression
+   (WhatsApp/Telegram voice notes, automatic video dubbing), applied **symmetrically** to bona fide and spoof.
+
+The full architectural and scientific protocol is in [`plan.md`](plan.md) (Italian).
+
+---
+
+## Research hypotheses
+
+| ID | Hypothesis | Factor(s) |
+| --- | --- | --- |
+| **H1** | EER of raw-waveform detectors (AASIST, RawNet2) changes monotonically with diffusion steps; SSL detectors are less step-sensitive on clean audio. | `steps ∈ {8,16,32}` |
+| **H2** | Designed Phantom Speakers shift LLR distributions and calibration (`Cllr`) relative to zero-shot clones, at identical engine/vocoder. | `source ∈ {cloned, designed}` |
+| **H3** | Background mixing **followed by** Opus 32k degrades EER/minDCF super-additively vs either factor alone. | `C0 … C4b` |
+| **H4** | Denoising-pretrained SSL backbones (WavLM-Base+) stay more separable under C3/C4 than XLS-R and raw-waveform models, with an EN vs IT (cross-lingual) gap. | detector × language |
+
+## Experimental design
+
+| Item | Count |
+| --- | --- |
+| Bona fide speakers | 20 (10 EN + 10 IT, 5M/5F each) — LibriSpeech `test.clean`, MLS Italian |
+| Bona fide masters | 500 (25 utterances/speaker) |
+| Cloned masters | 20 profiles × 25 prompts × 3 steps = **1,500** |
+| Designed masters | 20 Phantom profiles × 25 prompts × 3 steps = **1,500** |
+| Lossless masters | **3,500** |
+| Channel conditions | 7 (table below) → **24,500** trials |
+| Detectors | 4 (AASIST, RawNet2, SSL-AASIST XLS-R, WavLM-Base+ probe) → **98,000** scores |
+
+| Condition | Background SNR | Codec |
+| --- | --- | --- |
+| `C0_clean_wav` | — | PCM 16-bit |
+| `C1_opus_16k` | — | libopus 16 kbps (voip) |
+| `C2_opus_32k` | — | libopus 32 kbps (audio) |
+| `C3a_bg15_wav` | 15 dB | PCM |
+| `C3b_bg05_wav` | 5 dB | PCM |
+| `C4a_wild15_opus32` | 15 dB | libopus 32 kbps |
+| `C4b_wild05_opus32` | 5 dB | libopus 32 kbps |
+
+**Anti-confounder invariants** (see `plan.md` §4.2): condition-matched scoring (spoof in `Ck` only vs bona fide
+in `Ck`), lexical alignment (all sources speak the same 500 sentences), zero enrollment leakage, deterministic
+noise pairing (`HMAC-SHA256(master_seed, prompt_id)`), and loudness normalisation to −23 LUFS / ≤ −1 dBTP
+before the codec.
+
+## Pipelines and gates
+
+Each pipeline is idempotent/resumable and protected by a blocking gate stored in
+`data/store/manifest.duckdb` (`pipeline_gates`): `P(k+1)` refuses to run unless `G(k)` passed.
+
+| Milestone | Pipeline | Stage | What it does | Status |
+| --- | --- | --- | --- | --- |
+| M1 | `P0` | CPU | Config validation, DuckDB schema, FFmpeg/CUDA/disk checks, VoiceStudio MCP handshake | ✅ implemented |
+| M2 | `P1` | CPU + light GPU | Bona fide curation, DEMAND + HTDemucs background stems, 40 VoiceStudio profiles | ✅ implemented |
+| M3 | `P2` | **GPU A** (VoiceStudio only) | 3,000 diffusion masters, QC + auto-retry, 10% ASR WER check | ✅ implemented (resumable) |
+| M4 | `P3` | CPU | LUFS normalisation, background mixing, libopus chain → 24,500 trials | 🚧 planned |
+| M5 | `P4`, `P5` | **GPU C** (VoiceStudio off) | Detector zoo inference (fp16), spectral & ECAPA forensics | 🚧 planned |
+| M6 | `P6`, `P7` | CPU | Bootstrap stats (EER, minDCF, Cllr, 95% CI), LaTeX tables/figures, release | 🚧 planned |
+
+> **GPU mutex (4 GB rule).** Developed on a GTX 1650 (4 GB). VoiceStudio must be running for `P1`/`P2`
+> and **must be closed** for `P4`/`P5` (P4 exits with code `75` if free VRAM < 3200 MiB).
+
+## Requirements
+
+- Windows x64 + PowerShell 7 (Linux should work but is untested)
+- [`uv`](https://docs.astral.sh/uv/) (manages an isolated Python **3.12**; PyTorch CUDA `cu124` wheels)
+- NVIDIA GPU with CUDA (≥ 4 GB VRAM)
+- `ffmpeg` on `PATH`, built with `libopus` and `soxr`
+- VoiceStudio with the `omnivoice` engine, exposing MCP Streamable HTTP at `http://127.0.0.1:3802/mcp/`
+  (only for `P0`–`P2`)
+- ~15 GB free disk (gate `G0` requires ≥ 25 GB free)
+
+## Installation
+
+```powershell
+git clone <repo-url> trace-spoof
+cd trace-spoof
+uv sync --extra dev
+uv run tracespoof version
+```
+
+## Quickstart
+
+```powershell
+# M1 — environment + manifest (VoiceStudio running)
+uv run tracespoof init
+
+# M2 — corpus curation, backgrounds, 40 voice profiles
+uv run tracespoof run -p P1
+
+# M3 — diffusion synthesis (hours; resumable: just re-run the same command)
+uv run tracespoof run -p P2
+uv run tracespoof run -p P2 --limit 200     # process at most 200 pending items, then stop
+```
+
+`P2` can be interrupted at any time (Ctrl+C): every validated file is committed immediately and is
+skipped on the next run. Items that failed QC or hit a VoiceStudio/network error are retried on resume.
+After 5 consecutive transport failures (backend down) the run stops cleanly and records gate `G2`.
+
+## CLI reference
+
+| Command | Description | Status |
+| --- | --- | --- |
+| `tracespoof version` | Print version | ✅ |
+| `tracespoof init [-c CONFIG] [--skip-voicestudio]` | Run `P0` and check gate `G0` | ✅ |
+| `tracespoof run -p P0\|P1\|P2 [-c CONFIG] [--limit N] [--skip-asr-qc] [--skip-voicestudio]` | Run a pipeline with gate enforcement | ✅ (P0–P2) |
+| `tracespoof degrade IN_DIR OUT_DIR --preset whatsapp-opus32\|voip-opus16\|dubbing-bg05` | Standalone BS.1770 + P.56 SNR + libopus degradation for any speech dataset | 🚧 M4 |
+| `tracespoof audit --detector-onnx MODEL.onnx [--manifest …] [--out report/]` | Audit a third-party ONNX detector on the full matrix | 🚧 M5/M6 |
+| `tracespoof report` | Regenerate LaTeX tables, macros, figures | 🚧 M6 |
+
+Exit codes: `0` gate passed, `1` gate failed / not yet passed, `2` not implemented, `75` insufficient VRAM.
+
+## Repository layout
+
+```
+configs/            experiment_matrix.yaml, voice_design_grid.yaml, detectors.yaml
+sql/schema.sql      DuckDB manifest schema
+src/tracespoof/     cli.py, config.py (Pydantic), db.py, mcp_client.py, protocols.py
+  pipelines/        p0_bootstrap.py, p1_curation.py, p1_backgrounds.py, p2_synthesis.py
+  dsp/ detectors/ forensics/ metrics/
+tests/              pytest suite (no GPU / VoiceStudio needed)
+data/               (git-ignored) raw corpora, master WAVs, matrix, checkpoints, manifest.duckdb
+paper/              LaTeX sections + generated tables/figures
+plan.md             full protocol & blueprint (IT)
+```
+
+## Inspecting progress
+
+```powershell
+uv run python -c "import duckdb; c=duckdb.connect('data/store/manifest.duckdb', read_only=True); print(c.sql('select source_kind, status, count(*) from master_utterances group by all order by all')); print(c.sql('select gate_id, passed, checked_at from pipeline_gates order by gate_id'))"
+```
+
+## Development
+
+```powershell
+uv run pytest -q
+uv run ruff check .
+```
+
+## Licensing and ethics
+
+- **Code**: Apache-2.0.
+- **Generated benchmark corpus and protocol**: CC BY-NC 4.0 (academic, non-commercial).
+- Bona fide audio comes only from public CC-BY 4.0 academic corpora (LibriSpeech, MLS); background stems
+  from DEMAND and CC-BY videos. Voice cloning is restricted to these licensed corpus speakers.
+- The goal of this project is **defensive**: measuring and improving detector robustness. Synthetic audio is
+  released solely for evaluation and must not be used to impersonate real people.
+
+## Citation
+
+```bibtex
+@misc{tracespoof2026,
+  title  = {TRACE-Spoof: Auditing Speech Deepfake Detectors Across Diffusion Trajectories,
+            Phantom Voice Design, and In-the-Wild Opus Channels},
+  year   = {2026},
+  note   = {Working paper}
+}
+```

@@ -123,11 +123,25 @@ def run(
             help="Optional max items to process in this run (for resumable block execution).",
         ),
     ] = None,
+    skip_asr_qc: Annotated[
+        bool,
+        typer.Option(
+            "--skip-asr-qc",
+            help="P2 only: skip the 10% ASR WER check after all masters are validated.",
+        ),
+    ] = False,
+    skip_voicestudio: Annotated[
+        bool,
+        typer.Option(
+            "--skip-voicestudio",
+            help="P0 only: skip VoiceStudio MCP check (offline/CI diagnostics).",
+        ),
+    ] = False,
 ) -> None:
     """Execute one or more TRACE-Spoof benchmark pipelines with gate enforcement."""
     target = pipeline.upper()
     if target == "P0":
-        result = run_p0(experiment_config=config)
+        result = run_p0(experiment_config=config, skip_voicestudio=skip_voicestudio)
         _render_p0_summary(result)
         if not result.passed:
             raise typer.Exit(code=1)
@@ -161,7 +175,7 @@ def run(
         return
 
     if target == "P2":
-        res_p2 = run_p2(experiment_config=config, limit=limit)
+        res_p2 = run_p2(experiment_config=config, limit=limit, skip_asr_qc=skip_asr_qc)
         table = Table(title="Pipeline P2 / Gate G2")
         table.add_column("Metric", style="bold")
         table.add_column("Value")
@@ -170,6 +184,8 @@ def run(
             "counts_by_source",
             "succeeded_this_run",
             "failed_qc_this_run",
+            "transport_errors_this_run",
+            "aborted_reason",
             "missing_files",
             "sha_mismatches",
             "asr_qc",
