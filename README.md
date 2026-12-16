@@ -75,10 +75,10 @@ Each pipeline is idempotent/resumable and protected by a blocking gate stored in
 
 | `detector_id` | Architecture | Checkpoint Source | Precision / Batch (4 GB GTX 1650) |
 | --- | --- | --- | --- |
-| `aasist` | Raw Graph Attention | `clovaai/aasist` (`AASIST.pth`) | `fp32` / `batch_size=8` |
-| `rawnet2` | SincConv + GRU | `caa-speech-detection-asvspoof2019/rawnet2-plateau` (`RawNet2.pth`) | `fp32` / `batch_size=8` |
-| `ssl_aasist_xlsr` | Wav2Vec2 XLS-R 300M | `Gustking/wav2vec2-large-xlsr-deepfake-audio-classification` | `fp16` / `batch_size=4` |
-| `wavlm_forensic` | WavLM-Base+ | `DavidCombei/wavLM-base-Deepfake_V2` | `fp16` / `batch_size=6` |
+| `aasist` | Raw Graph Attention | `clovaai/aasist` (`AASIST.pth`) | `fp32` / `batch_size=8` (✅ completed) |
+| `rawnet2` | SincConv + GRU | `caa-speech-detection-asvspoof2019/rawnet2-plateau` (`RawNet2.pth`) | `fp32` / `batch_size=8` (✅ completed) |
+| `ssl_aasist_xlsr` | Wav2Vec2 XLS-R 300M | `Gustking/wav2vec2-large-xlsr-deepfake-audio-classification` | native `fp16` / `batch_size=8` (🔄 running) |
+| `wavlm_forensic` | WavLM-Base+ | `DavidCombei/wavLM-base-Deepfake_V2` | native `fp16` / `batch_size=12` (queued) |
 
 > **GPU mutex (4 GB rule).** Developed on a GTX 1650 (4 GB). VoiceStudio must be running for `P1`/`P2`
 > and **must be closed** for `P4`/`P5` (P4 exits with code `75` if free VRAM < 3200 MiB).
