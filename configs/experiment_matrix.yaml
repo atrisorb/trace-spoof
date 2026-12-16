@@ -6,7 +6,7 @@ project:
   benchmark_license: "CC-BY-NC-4.0"
 
 voicestudio:
-  mcp_url: "http://127.0.0.1:3802/mcp/"
+  mcp_url: "http://127.0.0.1:3900/mcp/"
   client_id_header: "claude-code"
   primary_engine: "omnivoice"
   ablation_engine: "supertonic3"

@@ -31,7 +31,10 @@ console = Console()
 # fail purely because of transport/MCP errors: VoiceStudio is most likely down.
 MAX_CONSECUTIVE_TRANSPORT_FAILURES = 5
 
-MIN_DURATION_RATIO = 0.40
+# Bonafide LibriSpeech clips can contain >40% inter-word silence (e.g., BON_EN_PRM_069:
+# 3.58s active speech out of 6.10s total), so 0.30 avoids false-positive QC rejections
+# on normal-rate syntheses while still catching truncated outputs.
+MIN_DURATION_RATIO = 0.30
 MAX_DURATION_RATIO = 2.60
 MIN_ABSOLUTE_DURATION_S = 1.0
 

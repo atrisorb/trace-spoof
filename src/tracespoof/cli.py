@@ -13,6 +13,10 @@ from tracespoof import __version__
 from tracespoof.pipelines.p0_bootstrap import run_p0
 from tracespoof.pipelines.p1_curation import run_p1
 from tracespoof.pipelines.p2_synthesis import run_p2
+from tracespoof.pipelines.p3_degradation import degrade_directory, run_p3
+from tracespoof.pipelines.p4_inference import run_p4
+from tracespoof.pipelines.p5_forensics import run_p5
+from tracespoof.pipelines.p6_report import run_p6
 
 app = typer.Typer(
     name="tracespoof",
@@ -123,6 +127,20 @@ def run(
             help="Optional max items to process in this run (for resumable block execution).",
         ),
     ] = None,
+    workers: Annotated[
+        int | None,
+        typer.Option(
+            "--workers",
+            help="P3 only: number of parallel CPU worker processes (default: min(cpu_count, 8)).",
+        ),
+    ] = None,
+    detector: Annotated[
+        str | None,
+        typer.Option(
+            "--detector",
+            help="P4 only: run a single detector_id (aasist | rawnet2 | ssl_aasist_xlsr | wavlm_forensic).",
+        ),
+    ] = None,
     skip_asr_qc: Annotated[
         bool,
         typer.Option(
@@ -201,8 +219,102 @@ def run(
             raise typer.Exit(code=1)
         return
 
+    if target == "P3":
+        res_p3 = run_p3(experiment_config=config, workers=workers, limit=limit)
+        table = Table(title="Pipeline P3 / Gate G3")
+        table.add_column("Metric", style="bold")
+        table.add_column("Value")
+        for key in (
+            "eval_trials_total",
+            "expected_total",
+            "processed_trials_this_run",
+            "snr_trials",
+            "max_abs_snr_error_db",
+            "snr_violations",
+            "missing_files",
+            "workers",
+        ):
+            table.add_row(key, str(res_p3.metrics.get(key)))
+        console.print(table)
+        if res_p3.passed:
+            console.print("[bold green]Gate G3 PASSED.[/bold green]")
+        else:
+            console.print("[bold yellow]Gate G3 NOT YET PASSED:[/bold yellow]")
+            for f in res_p3.failures:
+                console.print(f"  - {f}")
+            raise typer.Exit(code=1)
+        return
+
+    if target == "P4":
+        res_p4 = run_p4(experiment_config=config, only_detector=detector)
+        table = Table(title="Pipeline P4 / Gate G4")
+        table.add_column("Metric", style="bold")
+        table.add_column("Value")
+        for key in (
+            "total_scores",
+            "expected_total",
+            "nan_or_inf_count",
+            "free_vram_mib_at_start",
+            "c0_en_sanity",
+        ):
+            table.add_row(key, str(res_p4.metrics.get(key)))
+        console.print(table)
+        if res_p4.passed:
+            console.print("[bold green]Gate G4 PASSED.[/bold green]")
+        else:
+            console.print("[bold yellow]Gate G4 NOT YET PASSED:[/bold yellow]")
+            for f in res_p4.failures:
+                console.print(f"  - {f}")
+            raise typer.Exit(code=1)
+        return
+
+    if target == "P5":
+        res_p5 = run_p5(experiment_config=config, workers=workers)
+        table = Table(title="Pipeline P5 / Gate G5")
+        table.add_column("Metric", style="bold")
+        table.add_column("Value")
+        for key in (
+            "acoustics_rows",
+            "subband_attribution_rows",
+            "manifold",
+            "free_vram_mib_at_start",
+        ):
+            table.add_row(key, str(res_p5.metrics.get(key)))
+        console.print(table)
+        if res_p5.passed:
+            console.print("[bold green]Gate G5 PASSED.[/bold green]")
+        else:
+            console.print("[bold yellow]Gate G5 NOT YET PASSED:[/bold yellow]")
+            for f in res_p5.failures:
+                console.print(f"  - {f}")
+            raise typer.Exit(code=1)
+        return
+
+    if target == "P6":
+        res_p6 = run_p6(experiment_config=config)
+        table = Table(title="Pipeline P6 / Gate G6")
+        table.add_column("Metric", style="bold")
+        table.add_column("Value")
+        for key in (
+            "macros_count",
+            "tables_generated",
+            "figures_generated",
+            "hypotheses_tested",
+            "results_json",
+        ):
+            table.add_row(key, str(res_p6.metrics.get(key)))
+        console.print(table)
+        if res_p6.passed:
+            console.print("[bold green]Gate G6 PASSED.[/bold green]")
+        else:
+            console.print("[bold yellow]Gate G6 NOT YET PASSED:[/bold yellow]")
+            for f in res_p6.failures:
+                console.print(f"  - {f}")
+            raise typer.Exit(code=1)
+        return
+
     console.print(
-        f"[yellow]Pipeline '{target}' is not yet implemented (currently available: P0, P1, P2).[/yellow]"
+        f"[yellow]Pipeline '{target}' is not yet implemented (currently available: P0, P1, P2, P3, P4, P5, P6).[/yellow]"
     )
     raise typer.Exit(code=2)
 
@@ -215,16 +327,27 @@ def degrade(
         str,
         typer.Option(
             "--preset",
-            help="Degradation preset: whatsapp-opus32 | voip-opus16 | dubbing-bg05.",
+            help="Degradation preset: clean-lufs23 | whatsapp-opus32 | voip-opus16 | dubbing-bg05.",
         ),
     ] = "whatsapp-opus32",
+    backgrounds_dir: Annotated[
+        Path | None,
+        typer.Option(
+            "--backgrounds-dir",
+            help="Background pool root (demand/ + video_stems/) for dubbing-bg05.",
+        ),
+    ] = None,
 ) -> None:
     """Apply standalone ITU-R BS.1770-4 + ITU-T P.56 SNR + libopus degradation chain."""
-    console.print(
-        f"[yellow]degrade ({preset}) will be implemented in Milestone M4 (P3). "
-        f"Received: {input_dir} -> {output_dir}[/yellow]"
+    count = degrade_directory(
+        input_dir,
+        output_dir,
+        preset=preset,
+        backgrounds_dir=backgrounds_dir,
     )
-    raise typer.Exit(code=2)
+    console.print(
+        f"[bold green]Degraded {count} WAV file(s) with preset '{preset}' -> {output_dir}[/bold green]"
+    )
 
 
 @app.command()
@@ -251,10 +374,26 @@ def audit(
 
 
 @app.command()
-def report() -> None:
+def report(
+    config: Annotated[
+        Path | None,
+        typer.Option("--config", "-c", help="Optional path to experiment_matrix.yaml."),
+    ] = None,
+) -> None:
     """Regenerate LaTeX tables, result macros, and vector figures from Parquet stores."""
-    console.print("[yellow]report will be implemented in Milestone M6 (P6).[/yellow]")
-    raise typer.Exit(code=2)
+    res_p6 = run_p6(experiment_config=config)
+    if res_p6.passed:
+        console.print(
+            f"[bold green]Report generated (Gate G6 PASSED): "
+            f"{res_p6.metrics['macros_count']} macros, "
+            f"{res_p6.metrics['tables_generated']} tables, "
+            f"{res_p6.metrics['figures_generated']} figures.[/bold green]"
+        )
+    else:
+        console.print("[bold red]Report generation failed:[/bold red]")
+        for f in res_p6.failures:
+            console.print(f"  - {f}")
+        raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":

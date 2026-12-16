@@ -9,30 +9,30 @@ detectors:
     family: "raw_graph_attention"
     repo_source: "clovaai/aasist"
     weights_file: "data/checkpoints/AASIST.pth"
-    precision: "fp32"         # 297K params (~400 MiB VRAM), fp32 per stabilita' Sinc/Graph
-    batch_size: 16
+    precision: "fp32"         # 297K params, fp32 per stabilita' Sinc/Graph (batch 8 sicuro su 4GB WDDM)
+    batch_size: 8
     score_polarity: "positive_bonafide"
 
   rawnet2:
     family: "raw_sincconv_gru"
-    repo_source: "asvspoof-baseline/rawnet2"
+    repo_source: "caa-speech-detection-asvspoof2019/rawnet2-plateau"
     weights_file: "data/checkpoints/RawNet2.pth"
-    precision: "fp32"         # ~600 MiB VRAM
-    batch_size: 16
+    precision: "fp32"         # ~600 MiB VRAM (batch 8 sicuro su 4GB WDDM)
+    batch_size: 8
     score_polarity: "positive_bonafide"
 
   ssl_aasist_xlsr:
     family: "ssl_wav2vec2_graph"
-    backbone_hf: "facebook/wav2vec2-xls-r-300m"
-    weights_file: "data/checkpoints/SSL_AASIST_LA.pth"
-    precision: "fp16"         # ~1.85 GiB VRAM in fp16 a batch_size=6 sulla GTX 1650
-    batch_size: 6
+    backbone_hf: "Gustking/wav2vec2-large-xlsr-deepfake-audio-classification"
+    weights_file: "data/checkpoints/SSL_XLSR_Deepfake.safetensors"
+    precision: "fp16"         # ~1.5 GiB VRAM in fp16 a batch_size=4 sulla GTX 1650
+    batch_size: 4
     score_polarity: "positive_bonafide"
 
   wavlm_forensic:
     family: "ssl_denoising_attentive"
-    backbone_hf: "microsoft/wavlm-base-plus"
+    backbone_hf: "DavidCombei/wavLM-base-Deepfake_V2"
     weights_file: "data/checkpoints/WavLM_BasePlus_Spoof.pth"
-    precision: "fp16"         # ~1.10 GiB VRAM in fp16 a batch_size=8
-    batch_size: 8
+    precision: "fp16"         # ~0.95 GiB VRAM in fp16 a batch_size=6
+    batch_size: 6
     score_polarity: "positive_bonafide"

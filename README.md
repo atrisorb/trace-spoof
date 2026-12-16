@@ -62,12 +62,23 @@ Each pipeline is idempotent/resumable and protected by a blocking gate stored in
 
 | Milestone | Pipeline | Stage | What it does | Status |
 | --- | --- | --- | --- | --- |
-| M1 | `P0` | CPU | Config validation, DuckDB schema, FFmpeg/CUDA/disk checks, VoiceStudio MCP handshake | ✅ implemented |
-| M2 | `P1` | CPU + light GPU | Bona fide curation, DEMAND + HTDemucs background stems, 40 VoiceStudio profiles | ✅ implemented |
-| M3 | `P2` | **GPU A** (VoiceStudio only) | 3,000 diffusion masters, QC + auto-retry, 10% ASR WER check | ✅ implemented (resumable) |
-| M4 | `P3` | CPU | LUFS normalisation, background mixing, libopus chain → 24,500 trials | 🚧 planned |
-| M5 | `P4`, `P5` | **GPU C** (VoiceStudio off) | Detector zoo inference (fp16), spectral & ECAPA forensics | 🚧 planned |
-| M6 | `P6`, `P7` | CPU | Bootstrap stats (EER, minDCF, Cllr, 95% CI), LaTeX tables/figures, release | 🚧 planned |
+| M1 | `P0` | CPU | Config validation, DuckDB schema, FFmpeg/CUDA/disk checks, VoiceStudio MCP handshake | ✅ Gate `G0` PASSED |
+| M2 | `P1` | CPU + light GPU | Bona fide curation, DEMAND + HTDemucs background stems, 40 VoiceStudio profiles | ✅ Gate `G1` PASSED |
+| M3 | `P2` | **GPU A** (VoiceStudio only) | 3,000 diffusion masters (`8/16/32` steps), QC + auto-retry | ✅ Gate `G2` PASSED (`3,500/3,500`) |
+| M4 | `P3` | CPU multi-core | `-23 LUFS` normalisation, ITU-T P.56 SNR background mixing, `libopus` chain → 24,500 trials | ✅ Gate `G3` PASSED (`24,500/24,500`, `0.0 dB` SNR err) |
+| M5 | `P4` | **GPU C** (VoiceStudio off) | Detector zoo inference (`AASIST`, `RawNet2`, `XLS-R 300M`, `WavLM-Base+`, OOM-safe 4 GB VRAM) | 🔄 Implemented — running on GPU |
+| M5 | `P5` | CPU + light GPU | Welch sub-band PSD (`0–8 kHz`), causal band occlusion (`700×4×4`), ECAPA-TDNN manifold | ✅ Implemented (queued after `G4`) |
+| M6 | `P6` | CPU | Protocol A/B metrics, speaker-cluster bootstrap (`B=2000`), `H1`–`H4` Holm-Bonferroni, LaTeX + 5 PDF figures | ✅ Implemented (queued after `G5`) |
+| M6 | `P7` | CPU | ONNX `tracespoof audit`, paper compilation (`paper/main.tex`), wheel build & release bundle | 🚧 Next |
+
+### Verified Detector Zoo (`configs/detectors.yaml`)
+
+| `detector_id` | Architecture | Checkpoint Source | Precision / Batch (4 GB GTX 1650) |
+| --- | --- | --- | --- |
+| `aasist` | Raw Graph Attention | `clovaai/aasist` (`AASIST.pth`) | `fp32` / `batch_size=8` |
+| `rawnet2` | SincConv + GRU | `caa-speech-detection-asvspoof2019/rawnet2-plateau` (`RawNet2.pth`) | `fp32` / `batch_size=8` |
+| `ssl_aasist_xlsr` | Wav2Vec2 XLS-R 300M | `Gustking/wav2vec2-large-xlsr-deepfake-audio-classification` | `fp16` / `batch_size=4` |
+| `wavlm_forensic` | WavLM-Base+ | `DavidCombei/wavLM-base-Deepfake_V2` | `fp16` / `batch_size=6` |
 
 > **GPU mutex (4 GB rule).** Developed on a GTX 1650 (4 GB). VoiceStudio must be running for `P1`/`P2`
 > and **must be closed** for `P4`/`P5` (P4 exits with code `75` if free VRAM < 3200 MiB).
@@ -78,8 +89,9 @@ Each pipeline is idempotent/resumable and protected by a blocking gate stored in
 - [`uv`](https://docs.astral.sh/uv/) (manages an isolated Python **3.12**; PyTorch CUDA `cu124` wheels)
 - NVIDIA GPU with CUDA (≥ 4 GB VRAM)
 - `ffmpeg` on `PATH`, built with `libopus` and `soxr`
-- VoiceStudio with the `omnivoice` engine, exposing MCP Streamable HTTP at `http://127.0.0.1:3802/mcp/`
+- VoiceStudio (`v0.6.1+`) with the `omnivoice` engine, exposing MCP Streamable HTTP at `http://127.0.0.1:3900/mcp/`
   (only for `P0`–`P2`)
+- `HF_HOME` pointed to a data drive (e.g. `F:\AI\huggingface`) so model caches stay off the OS drive
 - ~15 GB free disk (gate `G0` requires ≥ 25 GB free)
 
 ## Installation
@@ -103,6 +115,18 @@ uv run tracespoof run -p P1
 # M3 — diffusion synthesis (hours; resumable: just re-run the same command)
 uv run tracespoof run -p P2
 uv run tracespoof run -p P2 --limit 200     # process at most 200 pending items, then stop
+
+# M4 — symmetric acoustic mixing + libopus codec chain (CPU multi-core, resumable)
+uv run tracespoof run -p P3 --workers 6
+
+# M5 — close VoiceStudio first (4 GB VRAM mutex), then run detector zoo & forensics
+$env:HF_HOME = "F:\AI\huggingface"
+$env:PYTORCH_CUDA_ALLOC_CONF = "max_split_size_mb:128"
+uv run tracespoof run -p P4                 # optional: --detector aasist
+uv run tracespoof run -p P5 --workers 6
+
+# M6 — biometric stats, H1–H4 cluster bootstrap, LaTeX tables/macros & 5 vector PDF figures
+uv run tracespoof run -p P6                 # or: uv run tracespoof report
 ```
 
 `P2` can be interrupted at any time (Ctrl+C): every validated file is committed immediately and is
@@ -115,10 +139,10 @@ After 5 consecutive transport failures (backend down) the run stops cleanly and 
 | --- | --- | --- |
 | `tracespoof version` | Print version | ✅ |
 | `tracespoof init [-c CONFIG] [--skip-voicestudio]` | Run `P0` and check gate `G0` | ✅ |
-| `tracespoof run -p P0\|P1\|P2 [-c CONFIG] [--limit N] [--skip-asr-qc] [--skip-voicestudio]` | Run a pipeline with gate enforcement | ✅ (P0–P2) |
-| `tracespoof degrade IN_DIR OUT_DIR --preset whatsapp-opus32\|voip-opus16\|dubbing-bg05` | Standalone BS.1770 + P.56 SNR + libopus degradation for any speech dataset | 🚧 M4 |
-| `tracespoof audit --detector-onnx MODEL.onnx [--manifest …] [--out report/]` | Audit a third-party ONNX detector on the full matrix | 🚧 M5/M6 |
-| `tracespoof report` | Regenerate LaTeX tables, macros, figures | 🚧 M6 |
+| `tracespoof run -p P0\|P1\|P2\|P3\|P4\|P5\|P6 [--workers N] [--detector ID] [--limit N]` | Run a pipeline with gate enforcement | ✅ (`P0`–`P6`) |
+| `tracespoof degrade IN_DIR OUT_DIR --preset clean-lufs23\|whatsapp-opus32\|voip-opus16\|dubbing-bg05` | Standalone BS.1770 + P.56 SNR + `libopus` degradation for any speech dataset | ✅ |
+| `tracespoof report [-c CONFIG]` | Regenerate LaTeX tables, result macros, and vector PDF figures from Parquet stores | ✅ |
+| `tracespoof audit --detector-onnx MODEL.onnx [--manifest …] [--out report/]` | Audit a third-party ONNX detector on the full matrix | 🚧 M6 (`P7`) |
 
 Exit codes: `0` gate passed, `1` gate failed / not yet passed, `2` not implemented, `75` insufficient VRAM.
 
@@ -128,8 +152,12 @@ Exit codes: `0` gate passed, `1` gate failed / not yet passed, `2` not implement
 configs/            experiment_matrix.yaml, voice_design_grid.yaml, detectors.yaml
 sql/schema.sql      DuckDB manifest schema
 src/tracespoof/     cli.py, config.py (Pydantic), db.py, mcp_client.py, protocols.py
-  pipelines/        p0_bootstrap.py, p1_curation.py, p1_backgrounds.py, p2_synthesis.py
-  dsp/ detectors/ forensics/ metrics/
+  pipelines/        p0_bootstrap.py, p1_curation.py, p1_backgrounds.py, p2_synthesis.py,
+                    p3_degradation.py, p4_inference.py, p5_forensics.py, p6_report.py
+  dsp/              audio_io.py, degradation.py (BS.1770-4, P.56 SNR, libopus pipes)
+  detectors/        framing.py, aasist_arch.py, rawnet2_arch.py, zoo.py
+  forensics/        spectral.py (Welch sub-band PSD, zero-phase band occlusion)
+  metrics/          biometric.py (ROCCH-EER, minDCF/actDCF, C_llr, cluster bootstrap, Holm-Bonferroni)
 tests/              pytest suite (no GPU / VoiceStudio needed)
 data/               (git-ignored) raw corpora, master WAVs, matrix, checkpoints, manifest.duckdb
 paper/              LaTeX sections + generated tables/figures

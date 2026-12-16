@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: "TRACE-Spoof: Auditing Speech Deepfake Detectors Across Diffusion Trajectories, Phantom Voice Design, and In-the-Wild Opus Channels"
+message: "If you use TRACE-Spoof or the tracespoof auditing toolkit in your research, please cite this work."
+type: software
+version: "0.1.0"
+date-released: "2026-12-16"
+license: Apache-2.0
+keywords:
+  - speech anti-spoofing
+  - audio deepfake detection
+  - diffusion TTS
+  - phantom speakers
+  - opus codec
+  - audio forensics
+authors:
+  - family-names: Sorbello
+    given-names: Adriano
