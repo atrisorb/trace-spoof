@@ -164,6 +164,7 @@ def _score_single_detector(
         crop_buf.clear()
         meta_buf.clear()
 
+    t_start = time.perf_counter()
     with Progress(
         TextColumn("[progress.description]{task.description}"),
         BarColumn(),
@@ -172,7 +173,7 @@ def _score_single_detector(
         console=console,
     ) as progress:
         p_task = progress.add_task(f"Inferring {detector.detector_id}", total=len(trials))
-        for tid, _mid, cid, _lang, _label, rel_path in trials:
+        for idx, (tid, _mid, cid, _lang, _label, rel_path) in enumerate(trials, start=1):
             wav, _ = sf.read(str(root / rel_path), dtype="float32")
             crops = extract_deterministic_crops(
                 wav,
@@ -185,6 +186,14 @@ def _score_single_detector(
             if sum(m[2] for m in meta_buf) >= batch_size * 4:
                 _flush()
             progress.advance(p_task)
+            if idx % 2500 == 0 or idx == len(trials):
+                elapsed = max(time.perf_counter() - t_start, 1e-3)
+                rate = idx / elapsed
+                eta_min = (len(trials) - idx) / max(rate, 1e-3) / 60.0
+                console.print(
+                    f"  [{detector.detector_id}] {idx}/{len(trials)} "
+                    f"({rate:.1f} trials/s, ETA {eta_min:.1f} min)"
+                )
         _flush()
 
     table = pa.table(

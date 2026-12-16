@@ -25,14 +25,14 @@ detectors:
     family: "ssl_wav2vec2_graph"
     backbone_hf: "Gustking/wav2vec2-large-xlsr-deepfake-audio-classification"
     weights_file: "data/checkpoints/SSL_XLSR_Deepfake.safetensors"
-    precision: "fp16"         # ~1.5 GiB VRAM in fp16 a batch_size=4 sulla GTX 1650
-    batch_size: 4
+    precision: "fp16"         # ~1.35 GiB VRAM in pure fp16 a batch_size=8 sulla GTX 1650
+    batch_size: 8
     score_polarity: "positive_bonafide"
 
   wavlm_forensic:
     family: "ssl_denoising_attentive"
     backbone_hf: "DavidCombei/wavLM-base-Deepfake_V2"
     weights_file: "data/checkpoints/WavLM_BasePlus_Spoof.pth"
-    precision: "fp16"         # ~0.95 GiB VRAM in fp16 a batch_size=6
-    batch_size: 6
+    precision: "fp16"         # ~1.1 GiB VRAM in pure fp16 a batch_size=12
+    batch_size: 12
     score_polarity: "positive_bonafide"

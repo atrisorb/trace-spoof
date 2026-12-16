@@ -187,7 +187,10 @@ class HFSequenceDetector(BaseTorchDetector):
                 self.bonafide_idx = 1 - idx
                 break
 
-        model.eval().to(device)
+        model.eval()
+        if device.startswith("cuda") and self.entry.precision == "fp16":
+            model = model.half()
+        model = model.to(device)
         self.model = model
 
     @torch.inference_mode()
@@ -200,14 +203,31 @@ class HFSequenceDetector(BaseTorchDetector):
             return_tensors="pt",
             padding=True,
         )
-        inputs = {k: v.to(self.device) for k, v in inputs.items()}
-
         use_fp16 = self.device.startswith("cuda") and self.entry.precision == "fp16"
-        with torch.amp.autocast("cuda", dtype=torch.float16, enabled=use_fp16):
-            outputs = self.model(**inputs, output_hidden_states=True)
-            logits = outputs.logits.float()
-            last_h = outputs.hidden_states[-1].float()  # (B, T', D)
-            emb = last_h.mean(dim=1)  # mean-pooled penultimate representation
+        inputs = {
+            k: (
+                v.to(self.device, dtype=torch.float16)
+                if (use_fp16 and v.is_floating_point())
+                else v.to(self.device)
+            )
+            for k, v in inputs.items()
+        }
+
+        captured: list[torch.Tensor] = []
+        hook = self.model.base_model.register_forward_hook(
+            lambda _m, _inp, out: captured.append(
+                (out.last_hidden_state if hasattr(out, "last_hidden_state") else out[0]).detach()
+            )
+        )
+        try:
+            with torch.amp.autocast("cuda", dtype=torch.float16, enabled=use_fp16):
+                outputs = self.model(**inputs, output_hidden_states=False)
+                logits = outputs.logits.float()
+                last_h = captured[0].float()  # (B, T', D)
+                emb = last_h.mean(dim=1)  # mean-pooled penultimate representation
+        finally:
+            hook.remove()
+            captured.clear()
 
         llr = logits[:, self.bonafide_idx] - logits[:, self.spoof_idx]
         return llr.detach().cpu().numpy().astype(np.float32), emb.detach().cpu().numpy().astype(
