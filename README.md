@@ -187,6 +187,20 @@ plan.md             full protocol & blueprint (IT)
 uv run python -c "import duckdb; c=duckdb.connect('data/store/manifest.duckdb', read_only=True); print(c.sql('select source_kind, status, count(*) from master_utterances group by all order by all')); print(c.sql('select gate_id, passed, checked_at from pipeline_gates order by gate_id'))"
 ```
 
+## As-Built Pipeline & Engineering Notes
+
+Key verified implementation details established during execution of `G0`–`G6`:
+
+- **P2 (Synthesis QC & MCP)**: VoiceStudio standard (`v0.6.1+`) runs on `http://127.0.0.1:3900/mcp/`. `MIN_DURATION_RATIO` is set to `0.30` in `p2_synthesis.py` to accommodate bonafide references with long inter-sentence pauses (e.g., `BON_EN_PRM_069.wav`).
+- **P3 (Symmetric Channels)**: All 24,500 trials pass `max_abs_snr_error_db = 0.0 dB` via ITU-T P.56 active speech power measurement, ITU-R BS.1770-4 (`-23 LUFS` / `-1.0 dBTP`), and in-memory `ffmpeg` `libopus` pipes.
+- **P4 (4 GB VRAM Isolation & Detector Fixes)**:
+  - Resumable per-detector shards are saved directly in `data/store/scores_{det}.parquet` and `emb_{det}.safetensors`, then consolidated into `scores.parquet` (98,000 rows) and `embeddings.safetensors`.
+  - `RawNet2` uses the exact linear SincConv filterbank of `caa-speech-detection-asvspoof2019/rawnet2-plateau` (`min_low_hz=0.0`, `min_band_hz=0.0`, 128 bands spaced at `62.5 Hz`) with automatic polarity calibration (`sign=-1`).
+  - `HFSequenceDetector` (`ssl_aasist_xlsr`, `wavlm_forensic`) uses `transformers`-native checkpoints (no `fairseq` dependency on Windows/Python 3.12), native `.half()` `fp16` weights, and a single last-layer forward hook (`output_hidden_states=False`), reducing peak XLS-R VRAM from `3852 MiB` (PCIe paging) to `965 MiB`.
+  - `_safe_infer` automatically catches `torch.cuda.OutOfMemoryError`, clears cache, and halves the batch recursively.
+- **P5 (Mechanistic Forensics)**: Welch PSD (`1024` Hann, 50% overlap) on 24,500 trials; zero-phase Butterworth sub-band occlusion (`B1_0_1k..B4_4_8k`) on 700 stratified `C0` clips × 4 detectors (`11,200` rows); `ECAPA-TDNN` (`speechbrain/spkrec-ecapa-voxceleb`) on 3,500 `C0` trials (`192`-dim).
+- **P6 (Biometrics & Auto-LaTeX)**: Protocol A/B metrics, speaker-stratified cluster bootstrap (`B=2000`), 32 paired hypothesis tests (`H1`–`H4`) with Holm-Bonferroni correction, `129` alphabetic TeX macros (`paper/generated/results_macros.tex`), 4 `booktabs` tables, and 5 Okabe-Ito vector PDF figures (using deterministic NumPy SVD/PCA for Fig. 5 without extra ML dependencies).
+
 ## Development
 
 ```powershell

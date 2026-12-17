@@ -15,6 +15,8 @@ data/checkpoints/
 data/store/*.duckdb*
 data/store/*.safetensors
 data/store/*.parquet
+data/store/*.json
+data/store/*.part
 *.wav
 *.opus
 *.ogg

@@ -829,3 +829,19 @@ Stime calibrate su **`NVIDIA GeForce GTX 1650 (4 GB VRAM)`** + SSD **`F:\` (`134
 1. Impostare **`F:\Progetti\trace-spoof`** come workspace attivo in Antigravity IDE.
 2. Avviare la **Milestone M1 (`P0`)**: eseguire lo script di bootstrap della Sezione 3, scrivere i moduli core (`schemas.py`, `mcp_client.py`, `p0_bootstrap.py`, `cli.py`) e superare il **Gate `G0`**.
 3. Procedere sequenzialmente da **`M2` (`P1`)** a **`M6` (`P6`–`P7`)**, validando un gate alla volta senza mai saltare i controlli di integrità.
+
+---
+
+## 9. Appendice As-Built (Stato Effettivo Verificato `G0`–`G6`, 2026-12-17)
+
+Tutte le pipeline **`P0`–`P6`** hanno superato i relativi gate bloccanti (`G0`–`G6 PASSED`). Scostamenti ingegneristici verificati rispetto al blueprint iniziale:
+
+1. **VoiceStudio MCP (`P0`–`P2`)**: migrato a VoiceStudio standard `v0.6.1` sulla porta `http://127.0.0.1:3900/mcp/` (runtime su `F:\AI\VoiceStudioPro\runtime\VoiceStudio`). In `p2_synthesis.py` soglia `MIN_DURATION_RATIO` portata da `0.40` a `0.30` per `BON_EN_PRM_069.wav` (41% pause); `3500/3500` master validati (`G2 PASSED`).
+2. **Symmetric DSP & Opus (`P3`)**: `24500/24500` trial completati su 6 worker CPU in 18m 50s con `max_abs_snr_error_db = 0.0 dB` (`G3 PASSED`).
+3. **Detector Zoo & 4 GB VRAM (`P4`)**:
+   - Checkpoint SSL nativi `transformers` (`Gustking/wav2vec2-large-xlsr-deepfake-audio-classification` e `DavidCombei/wavLM-base-Deepfake_V2`) in `F:\AI\huggingface` (evitato `fairseq` su Windows/Python 3.12).
+   - Pesi `HFSequenceDetector` caricati in `fp16` nativo (`.half()`) + forward hook sul solo ultimo layer (`output_hidden_states=False`), riducendo il picco VRAM XLS-R da `3852 MiB` a `965 MiB`; aggiunto `_safe_infer` OOM-safe.
+   - `RawNet2` (`caa-speech-detection-asvspoof2019/rawnet2-plateau`): corretto il banco SincConv lineare a `min_low_hz=0.0, min_band_hz=0.0` (passo `62.5 Hz`, `sign=-1`), portando `C0 EN ΔLLR` da `-0.61` a `+28.71` (`6.21%` EER su `C0`).
+   - Batch finali in `configs/detectors.yaml`: `aasist=8`, `rawnet2=8`, `ssl_aasist_xlsr=8`, `wavlm_forensic=12`. `98000/98000` score finiti (`G4 PASSED`).
+4. **Forensica Meccanicistica (`P5`)**: Welch PSD su `24.500` file, occlusione causale Butterworth zero-phase (`B1..B4`) su `700×4×4 = 11.200` valutazioni, `ECAPA-TDNN` su `3.500` file `C0` (`G5 PASSED`).
+5. **Statistiche & Auto-LaTeX (`P6`)**: `B=2000` cluster bootstrap, `32` test `H1`–`H4` con Holm-Bonferroni, `129` macro LaTeX, `4` tabelle `booktabs`, `5` figure PDF vettoriali (proiezione 2D di `fig5` via SVD/PCA deterministica NumPy senza dipendenze esterne) (`G6 PASSED`).
