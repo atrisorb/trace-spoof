@@ -59,6 +59,7 @@ from tracespoof.research.p9_quality import (
     _load_whisper_model,
     compute_wer_cer,
     measure_acoustic_qc,
+    normalize_text,
 )
 from tracespoof.research.p14_design_freeze import (
     DETECTOR_INIT_BATCH,
@@ -259,7 +260,7 @@ def run_p15_production(
 
                     console.print(f"[cyan]P15.1: Synthesizing {len(missing_synth)}/{len(synth_masters)} Phantom WAVs...[/cyan]")
                     for idx_s, m in enumerate(missing_synth, start=1):
-                        tracker.maybe_flush()
+                        tracker.heartbeat()
                         vpid = profiles_cache[m["phantom_key"]]
                         t0 = time.monotonic()
                         retries = 0
@@ -350,18 +351,16 @@ def run_p15_production(
                     with GpuMutex(paths.v2_gpu_lock):
                         model, asr_label, _ = _load_whisper_model("auto")
                         for idx_q, m in enumerate(pending_qc, start=1):
-                            tracker.maybe_flush()
+                            tracker.heartbeat()
                             qc, arr = measure_acoustic_qc(Path(m["wav_path"]))
                             segs, _ = model.transcribe(arr, language=m["lang"], beam_size=1, vad_filter=False)
                             hyp = " ".join(s.text.strip() for s in segs).strip()
-                            wer_d = compute_wer_cer(m["transcript"], hyp, lang=m["lang"])
+                            ref_norm = normalize_text(m["transcript"], lang=m["lang"])
+                            hyp_norm = normalize_text(hyp, lang=m["lang"])
+                            wer_d = compute_wer_cer(ref_norm, hyp_norm)
                             wsha = sha256_file(m["wav_path"])
                             wer_v = float(wer_d["wer"])
-                            band = (
-                                "<=10%"
-                                if wer_v <= 0.10
-                                else ("10-20%" if wer_v <= 0.20 else ("20-40%" if wer_v <= 0.40 else ">40%"))
-                            )
+                            band = str(wer_d["wer_band"])
                             db.conn.execute(
                                 """
                                 INSERT OR REPLACE INTO audio_quality
@@ -379,8 +378,8 @@ def run_p15_production(
                                     m["lang"],
                                     m["transcript"],
                                     hyp,
-                                    wer_d["ref_norm"],
-                                    wer_d["hyp_norm"],
+                                    ref_norm,
+                                    hyp_norm,
                                     wer_v,
                                     float(wer_d["cer"]),
                                     band,
@@ -416,7 +415,7 @@ def run_p15_production(
                 trials_meta: list[dict[str, Any]] = []
                 console.print(f"[cyan]P15.3: Applying 7 symmetric conditions with common offset across {len(by_prompt)} prompt groups...[/cyan]")
                 for idx_p, (prompt_id, group) in enumerate(sorted(by_prompt.items()), start=1):
-                    tracker.maybe_flush()
+                    tracker.heartbeat()
                     cid = group[0]["cohort_id"]
                     bg_hash = int(hashlib.sha256(f"{master_seed}:bg:{prompt_id}".encode()).hexdigest()[:16], 16)
                     bg_track = bg_tracks[bg_hash % len(bg_tracks)]
@@ -516,7 +515,7 @@ def run_p15_production(
                         det_rows: list[dict[str, Any]] = []
                         idx = 0
                         while idx < len(trials_meta):
-                            tracker.maybe_flush()
+                            tracker.heartbeat()
                             chunk = trials_meta[idx : idx + batch_size]
                             crops_per_trial: list[np.ndarray] = []
                             crop_counts: list[int] = []
@@ -524,7 +523,7 @@ def run_p15_production(
                                 arr, _ = sf.read(tr["wav_path"], dtype="float32")
                                 if arr.ndim == 2:
                                     arr = arr.mean(axis=1)
-                                crops = extract_deterministic_crops(arr, target_samples=64600, multi_crop_eval=True)
+                                crops = extract_deterministic_crops(arr, sr=16000, window_samples=64600, multi_crop_eval=3)
                                 crops_per_trial.append(crops)
                                 crop_counts.append(len(crops))
                             flat = np.concatenate(crops_per_trial, axis=0)

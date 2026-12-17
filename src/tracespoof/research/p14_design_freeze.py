@@ -900,20 +900,18 @@ def _slice_bg_segment(bg: np.ndarray, offset_samples: int, n_samples: int, *, sr
 
 
 def _load_background_tracks(paths: ResearchPaths, target_sr: int = 16000) -> list[BackgroundTrack]:
-    """Load the 30 D0 background tracks (read-only) for symmetric P14/P15 DSP mixing."""
-    con = duckdb.connect(str(paths.v1_manifest_db), read_only=True)
-    try:
-        rows = con.execute(
-            "SELECT track_id, pool, rel_path FROM background_tracks ORDER BY track_id"
-        ).fetchall()
-    finally:
-        con.close()
+    """Load the D0 background WAV tracks (read-only) from data/raw_backgrounds/ for symmetric P14/P15 DSP."""
+    bg_root = paths.project_root / "data" / "raw_backgrounds"
+    wavs = sorted(bg_root.rglob("*.wav"))
+    if not wavs:
+        raise RuntimeError(f"No background WAVs found under {bg_root}")
     tracks: list[BackgroundTrack] = []
-    for tid, pool, rel in rows:
-        wav_path = paths.project_root / rel
+    for wav_path in wavs:
+        pool = wav_path.parent.name
+        tid = wav_path.stem
         arr, sr = sf.read(wav_path, dtype="float32")
         arr64 = resample_vhq(arr, sr, target_sr)
-        tracks.append(BackgroundTrack(track_id=str(tid), pool=str(pool), samples=arr64, sample_rate_hz=target_sr))
+        tracks.append(BackgroundTrack(track_id=tid, pool=pool, samples=arr64, sample_rate_hz=target_sr))
     return tracks
 
 
@@ -1021,7 +1019,7 @@ def run_d1_pilot(
                 # Synthesize missing pilot clips
                 console.print(f"[cyan]P14-B.1: Synthesizing {len(missing_synth)} D1 pilot Phantom clips...[/cyan]")
                 for idx_t, task in enumerate(missing_synth, start=1):
-                    tracker.maybe_flush()
+                    tracker.heartbeat()
                     vpid = profiles_cache[task["phantom_key"]]
                     t0 = time.monotonic()
                     retries = 0
@@ -1113,11 +1111,13 @@ def run_d1_pilot(
     with GpuMutex(paths.v2_gpu_lock):
         model, backend_label, _ = _load_whisper_model("auto")
         for m in masters:
-            tracker.maybe_flush()
+            tracker.heartbeat()
             qc, arr = measure_acoustic_qc(Path(m["wav_path"]))
             segs, _ = model.transcribe(arr, language=m["lang"], beam_size=1, vad_filter=False)
             hyp = " ".join(s.text.strip() for s in segs).strip()
-            wer_d = compute_wer_cer(m["transcript"], hyp, lang=m["lang"])
+            ref_norm = normalize_text(m["transcript"], lang=m["lang"])
+            hyp_norm = normalize_text(hyp, lang=m["lang"])
+            wer_d = compute_wer_cer(ref_norm, hyp_norm)
             asr_rows.append(
                 {
                     "master_id": m["master_id"],
@@ -1149,7 +1149,7 @@ def run_d1_pilot(
 
     trial_records: list[dict[str, Any]] = []
     for prompt_id, group in sorted(by_prompt.items()):
-        tracker.maybe_flush()
+        tracker.heartbeat()
         # Load & normalize all masters in group first to determine max_len for common background offset
         norm_audios: dict[str, np.ndarray] = {}
         max_samples = 0
@@ -1218,7 +1218,7 @@ def run_d1_pilot(
 
     with GpuMutex(paths.v2_gpu_lock):
         for det_id in DETECTOR_ORDER:
-            tracker.maybe_flush()
+            tracker.heartbeat()
             t_d0 = time.monotonic()
             entry = cfg.detectors.detectors[det_id]
             det = build_detector(det_id, entry, paths.project_root)
@@ -1235,7 +1235,7 @@ def run_d1_pilot(
                     arr, sr = sf.read(tr["wav_path"], dtype="float32")
                     if arr.ndim == 2:
                         arr = arr.mean(axis=1)
-                    crops = extract_deterministic_crops(arr, target_samples=64600, multi_crop_eval=True)
+                    crops = extract_deterministic_crops(arr, sr=16000, window_samples=64600, multi_crop_eval=3)
                     crops_per_trial.append(crops)
                     crop_counts.append(len(crops))
                 flat = np.concatenate(crops_per_trial, axis=0)

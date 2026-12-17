@@ -310,7 +310,7 @@ def run_p16_confirm(
         # H1: Step trajectory 8 -> 32 on C0 (slot 1 vs slot 3) per detector + raw vs SSL sensitivity
         c0_i = CONDITIONS_ORDER.index("C0_clean_wav")
         for di, det_id in enumerate(DETECTOR_ORDER):
-            tracker.maybe_flush()
+            tracker.heartbeat()
             pt = _eer_for_slice(T, c0_i, di, (3,)) - _eer_for_slice(T, c0_i, di, (1,))
             bvals = np.array(
                 [_eer_for_slice(T[idx], c0_i, di, (3,)) - _eer_for_slice(T[idx], c0_i, di, (1,)) for idx in boot_draws],
@@ -323,7 +323,7 @@ def run_p16_confirm(
         c3b_i = CONDITIONS_ORDER.index("C3b_bg05_wav")
         c4b_i = CONDITIONS_ORDER.index("C4b_wild05_opus32")
         for di, det_id in enumerate(DETECTOR_ORDER):
-            tracker.maybe_flush()
+            tracker.heartbeat()
             pt_eer = (
                 _eer_for_slice(T, c4b_i, di)
                 - _eer_for_slice(T, c2_i, di)
@@ -366,7 +366,7 @@ def run_p16_confirm(
             for di, det_id in enumerate(DETECTOR_ORDER):
                 if di == wavlm_i:
                     continue
-                tracker.maybe_flush()
+                tracker.heartbeat()
                 pt = _eer_for_slice(T, ci, wavlm_i) - _eer_for_slice(T, ci, di)
                 bvals = np.array(
                     [_eer_for_slice(T[idx], ci, wavlm_i) - _eer_for_slice(T[idx], ci, di) for idx in boot_draws],
