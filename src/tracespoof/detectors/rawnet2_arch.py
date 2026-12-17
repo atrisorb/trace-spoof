@@ -25,8 +25,8 @@ class SincConv1d(nn.Module):
         out_channels: int = 128,
         kernel_size: int = 129,
         sample_rate: int = 16000,
-        min_low_hz: float = 50.0,
-        min_band_hz: float = 50.0,
+        min_low_hz: float = 0.0,
+        min_band_hz: float = 0.0,
     ) -> None:
         super().__init__()
         if kernel_size % 2 == 0:
@@ -37,7 +37,7 @@ class SincConv1d(nn.Module):
         self.min_low_hz = min_low_hz
         self.min_band_hz = min_band_hz
 
-        hz = np.linspace(min_low_hz, sample_rate / 2.0 - (min_low_hz + min_band_hz), out_channels + 1)
+        hz = np.linspace(0.0, sample_rate / 2.0, out_channels + 1)
         self.register_buffer("low_hz_", torch.tensor(hz[:-1], dtype=torch.float32).view(-1, 1))
         self.register_buffer("band_hz_", torch.tensor(np.diff(hz), dtype=torch.float32).view(-1, 1))
 
