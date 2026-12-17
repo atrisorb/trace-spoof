@@ -18,12 +18,14 @@ from tracespoof.pipelines.p4_inference import run_p4
 from tracespoof.pipelines.p5_forensics import run_p5
 from tracespoof.pipelines.p6_report import run_p6
 from tracespoof.pipelines.p7_release import audit_external_detector, run_p7
+from tracespoof.research.cli import research_app
 
 app = typer.Typer(
     name="tracespoof",
     help="TRACE-Spoof: Speech Anti-Spoofing Benchmark & Auditing Toolkit.",
     no_args_is_help=True,
 )
+app.add_typer(research_app, name="research")
 console = Console()
 
 

@@ -12,6 +12,7 @@ data/raw_backgrounds/
 data/master_wav/
 data/matrix_eval/
 data/checkpoints/
+data/v2/
 data/store/*.duckdb*
 data/store/*.safetensors
 data/store/*.parquet

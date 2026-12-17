@@ -1,0 +1,10 @@
+"""TRACE-Spoof 2.0 Research Infrastructure & Pipelines (P8–P20)."""
+
+from __future__ import annotations
+
+RESEARCH_VERSION = "2.0.0-dev"
+BASELINE_COMMIT = "0435c03"
+MAX_BUDGET_HOURS = 336.0
+HARD_STOP_NEW_EXPERIMENTS_HOURS = 320.0
+MAX_ADDITIONAL_DISK_GIB = 160.0
+MIN_FREE_DISK_GIB = 40.0
