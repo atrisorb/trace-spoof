@@ -90,8 +90,17 @@ class P6Result:
 def _configure_matplotlib() -> None:
     plt.rcParams.update(
         {
-            "font.family": "serif",
-            "font.serif": ["Times New Roman", "DejaVu Serif", "Computer Modern Roman"],
+            "font.family": "DejaVu Sans",
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "axes.edgecolor": "#8796A5",
+            "axes.axisbelow": True,
+            "axes.titlepad": 8,
+            "axes.titlecolor": "#152D43",
+            "grid.color": "#DBE3EA",
+            "grid.linewidth": 0.6,
+            "xtick.major.size": 0,
+            "ytick.major.size": 0,
             "font.size": 9,
             "axes.titlesize": 10,
             "axes.labelsize": 9,
@@ -369,7 +378,7 @@ def _generate_tables(
         "\\caption{Summary of the \\textsc{TRACE-Spoof} symmetric factorial benchmark (EN + IT).}",
         "\\label{tab:corpus}",
         "\\footnotesize",
-        "\\begin{tabular}{lrrr}",
+        "\\begin{tabular}{@{}lrrr@{}}",
         "\\toprule",
         "\\textbf{Dimension / Subset} & \\textbf{EN} & \\textbf{IT} & \\textbf{Total} \\\\",
         "\\midrule",
@@ -515,116 +524,104 @@ def _generate_tables(
     return written
 
 
+def _save_figure(fig: plt.Figure, out_pdf: Path) -> None:
+    out_pdf.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_pdf, metadata={"CreationDate": None})
+    plt.close(fig)
+
+
 def _plot_fig1_protocol(out_pdf: Path) -> None:
-    """Fig. 1: Architectural diagram of the symmetric 3-axis TRACE-Spoof factorial matrix."""
-    fig, ax = plt.subplots(figsize=(7.2, 3.0))
-    ax.set_xlim(0, 10)
-    ax.set_ylim(0, 4.2)
+    """Reference benchmark design, from source recordings to detector scores."""
+    fig, ax = plt.subplots(figsize=(8.85, 2.65))
+    ax.set(xlim=(0, 100), ylim=(0, 100))
     ax.axis("off")
 
-    def _box(x: float, y: float, w: float, h: float, title: str, body: str, color: str) -> None:
-        rect = mpatches.FancyBboxPatch(
-            (x, y),
-            w,
-            h,
-            boxstyle="round,pad=0.08,rounding_size=0.12",
-            linewidth=1.2,
-            edgecolor=color,
-            facecolor="#F9FAFB",
-        )
-        ax.add_patch(rect)
-        ax.text(x + w / 2, y + h - 0.28, title, ha="center", va="top", fontweight="bold", fontsize=8.5, color=color)
-        ax.text(x + w / 2, y + h / 2 - 0.14, body, ha="center", va="center", fontsize=7.5, color="#1F2937")
+    def block(x: int, y: int, w: int, h: int, color: str, title: str, body: str) -> None:
+        ax.add_patch(mpatches.Rectangle((x, y), w, h, fc=color, alpha=0.07))
+        ax.add_patch(mpatches.Rectangle((x, y), 0.55, h, fc=color))
+        ax.text(x + 1.65, y + h - 6, title, weight="bold", color=color, va="top", fontsize=10)
+        ax.text(x + 1.65, y + h - 16, body, va="top", linespacing=1.38, color="#152D43")
 
-    _box(
-        0.2,
-        2.45,
-        2.6,
-        1.45,
-        "1. Bonafide Masters",
-        "20 Speakers (10 EN, 10 IT)\n25 disjoint prompts/spk\n= 500 clean masters",
-        OKABE_ITO["blue"],
+    block(
+        0,
+        53,
+        30,
+        47,
+        "#006698",
+        "500 bona fide masters",
+        "20 speakers (10 EN, 10 IT)\n25 prompts per speaker",
     )
-    _box(
-        0.2,
-        0.35,
-        2.6,
-        1.75,
-        "2. Diffusion Synthesis (P2)",
-        "Zero-Shot Cloned (20 profiles)\nPhantom Designed (20 profiles)\n× Steps {8, 16, 32}\n= 3,000 spoof masters",
-        OKABE_ITO["vermilion"],
+    block(
+        0,
+        0,
+        30,
+        47,
+        "#AB4900",
+        "3,000 synthetic masters",
+        "20 clones + 20 designs\n25 prompts per voice\n8, 16 or 32 diffusion steps",
     )
-    _box(
-        3.55,
-        0.8,
-        2.85,
-        2.65,
-        "3. Symmetric Channel Chain (P3)",
-        "16 kHz VHQ soxr + -23 LUFS\nExact prompt-paired BG (P.56 SNR)\nDEMAND + HTDemucs Video Stems\nlibopus 48k -> 16k PCM16\nC0, C1, C2, C3a, C3b, C4a, C4b\n= 24,500 eval trials",
-        OKABE_ITO["green"],
+    block(
+        35,
+        0,
+        31,
+        100,
+        "#006B59",
+        "24,500 evaluation trials",
+        "3,500 masters × 7 channels\n16 kHz audio at −23 LUFS\n\nC0     Clean WAV\nC1/2  Opus at 16 or 32 kb/s\nC3     Noise at 15 or 5 dB SNR\nC4     Noise + Opus at 32 kb/s\n\nMatched noise per prompt",
     )
-    _box(
-        7.15,
-        0.8,
-        2.65,
-        2.65,
-        "4. Zoo & Forensics (P4–P6)",
-        "AASIST | RawNet2\nXLS-R 300M | WavLM-Base+\n= 98,000 LLR scores\nWelch PSD + Band Occlusion\nECAPA-TDNN Manifold\nCluster Bootstrap (B=2000)",
-        OKABE_ITO["purple"],
+    block(
+        71,
+        0,
+        29,
+        100,
+        "#344563",
+        "98,000 detector scores",
+        "AASIST and RawNet2\nXLS-R and WavLM-Base+\n\nChannel-matched EER\nLocked-threshold evaluation\n2,000 bootstrap samples\n\nSpectral occlusion and\nspeaker identity analysis",
     )
-
-    arrow_kw = {"arrowstyle": "->", "lw": 1.3, "color": "#374151"}
-    ax.annotate("", xy=(3.52, 2.7), xytext=(2.85, 3.15), arrowprops=arrow_kw)
-    ax.annotate("", xy=(3.52, 1.55), xytext=(2.85, 1.25), arrowprops=arrow_kw)
-    ax.annotate("", xy=(7.12, 2.12), xytext=(6.45, 2.12), arrowprops=arrow_kw)
-
-    ax.set_title("TRACE-Spoof Symmetric Factorial Architecture (Zero Channel/Lexical Shortcut)", fontsize=10, fontweight="bold", pad=4)
-    out_pdf.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_pdf)
-    plt.close(fig)
+    for x, y in [(30, 76.5), (30, 23.5), (66, 50)]:
+        ax.annotate("", (x + 5, y), (x, y), arrowprops={"arrowstyle": "-|>", "color": "#344563"})
+    _save_figure(fig, out_pdf)
 
 
 def _plot_fig2_trajectory(
     genesis_ci: dict[str, dict[str, dict[str, tuple[float, float, float]]]],
     out_pdf: Path,
 ) -> None:
-    """Fig. 2: EER curves (with 95% CI bands) along steps {8,16,32} for cloned vs designed across C0, C2, C4b."""
-    det_ids = list(DETECTOR_LABELS.keys())
-    fig, axes = plt.subplots(1, 4, figsize=(10.5, 2.7), sharey=True)
+    """Separate channels and offset paired intervals at each diffusion step."""
+    fig, axes = plt.subplots(3, 4, figsize=(8, 4.5), sharex=True, sharey=True)
+    channels = [("C0_clean_wav", "C0"), ("C2_opus_32k", "C2"), ("C4b_wild05_opus32", "C4b")]
     steps = [8, 16, 32]
-    cond_styles = [
-        ("C0_clean_wav", "C0 Clean", OKABE_ITO["blue"]),
-        ("C2_opus_32k", "C2 Opus 32k", OKABE_ITO["orange"]),
-        ("C4b_wild05_opus32", "C4b Wild 5dB+Op32", OKABE_ITO["vermilion"]),
-    ]
-
-    for ax, det_id in zip(axes, det_ids, strict=True):
-        for cid, c_lbl, col in cond_styles:
-            for src, ls, marker, s_lbl in (
-                ("cloned", "-", "o", "Cloned"),
-                ("designed", "--", "s", "Designed"),
-            ):
-                ys, lo, hi = [], [], []
-                for st in steps:
-                    pt, c_lo, c_hi = genesis_ci[det_id][cid][f"{src}_{st}"]
-                    ys.append(pt)
-                    lo.append(c_lo)
-                    hi.append(c_hi)
-                label = f"{c_lbl} ({s_lbl})" if det_id == det_ids[0] else None
-                ax.plot(steps, ys, linestyle=ls, marker=marker, markersize=4, color=col, label=label, lw=1.4)
-                ax.fill_between(steps, lo, hi, color=col, alpha=0.10)
-        ax.set_title(DETECTOR_LABELS[det_id], fontweight="bold")
-        ax.set_xticks(steps)
-        ax.set_xlabel("Diffusion Steps")
-        ax.grid(True, linestyle=":", alpha=0.45)
-
-    axes[0].set_ylabel("ROCCH-EER (%)")
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.14), ncol=3, frameon=False)
-    fig.tight_layout()
-    out_pdf.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_pdf)
-    plt.close(fig)
+    for row, (cid, name) in zip(axes, channels, strict=True):
+        row[0].set_ylabel(name, weight="bold", rotation=0, labelpad=19, va="center")
+        for ax, det in zip(row, DETECTOR_LABELS, strict=True):
+            for src, offset, fmt, color in [
+                ("cloned", -0.07, "o-", "blue"),
+                ("designed", 0.07, "s--", "vermilion"),
+            ]:
+                y, low, high = np.array([genesis_ci[det][cid][f"{src}_{st}"] for st in steps]).T
+                ax.errorbar(
+                    np.arange(3) + offset,
+                    y,
+                    yerr=[y - low, high - y],
+                    fmt=fmt,
+                    color=OKABE_ITO[color],
+                    label=src.title(),
+                    ms=4,
+                    lw=1.4,
+                    elinewidth=0.9,
+                    capsize=2.5,
+                )
+            ax.set_xticks(range(3), steps)
+            ax.set_yticks([0, 25, 50])
+            ax.set(xlim=(-0.4, 2.4), ylim=(-2, 53))
+            ax.grid(axis="y")
+    for ax, label in zip(axes[0], DETECTOR_LABELS.values(), strict=True):
+        ax.set_title(label, weight="bold")
+    fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="upper center", ncol=2, frameon=False)
+    fig.supylabel("ROCCH-EER (%)", fontsize=9)
+    fig.supxlabel("Diffusion steps", fontsize=9)
+    fig.subplots_adjust(left=0.14, right=0.99, top=0.84, bottom=0.12, hspace=0.2, wspace=0.16)
+    _save_figure(fig, out_pdf)
 
 
 def _plot_fig3_spectral_causality(
@@ -638,9 +635,14 @@ def _plot_fig3_spectral_causality(
         trials_df[["trial_id", "condition_id", "label"]], on="trial_id", how="inner"
     )
     bands = ["B1_0_1k", "B2_1_2k", "B3_2_4k", "B4_4_8k"]
-    band_labels = ["0–1 kHz", "1–2 kHz", "2–4 kHz", "4–8 kHz"]
+    band_labels = ["0–1", "1–2", "2–4", "4–8"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.8, 3.1), gridspec_kw={"width_ratios": [1.1, 1.0]})
+    fig, (ax1, ax2) = plt.subplots(
+        1, 2, figsize=(8, 2.95), gridspec_kw={"width_ratios": [1.1, 1.0]}
+    )
+
+    for ax in (ax1, ax2):
+        ax.set_xlabel("Frequency (kHz)")
 
     # Left: Delta PSD (spoof - bonafide) in dB across C0, C2, C4b
     x = np.arange(len(bands))
@@ -648,8 +650,8 @@ def _plot_fig3_spectral_causality(
     for idx, (cid, lbl, col) in enumerate(
         [
             ("C0_clean_wav", "C0 Clean", OKABE_ITO["blue"]),
-            ("C2_opus_32k", "C2 Opus 32k", OKABE_ITO["orange"]),
-            ("C4b_wild05_opus32", "C4b 5dB+Op32", OKABE_ITO["vermilion"]),
+            ("C2_opus_32k", "C2 Opus 32 kb/s", OKABE_ITO["orange"]),
+            ("C4b_wild05_opus32", "C4b 5 dB + Opus", OKABE_ITO["vermilion"]),
         ]
     ):
         sub = merged[merged["condition_id"] == cid]
@@ -662,9 +664,9 @@ def _plot_fig3_spectral_causality(
     ax1.set_xticks(x)
     ax1.set_xticklabels(band_labels)
     ax1.set_ylabel(r"$\Delta$PSD (Spoof $-$ Bonafide, dB)")
-    ax1.set_title("(a) Sub-Band Spectral Divergence", fontweight="bold")
+    ax1.set_title("(a) Spectral difference", fontweight="bold")
     ax1.legend(frameon=False, loc="best")
-    ax1.grid(True, axis="y", linestyle=":", alpha=0.45)
+    ax1.grid(True, axis="y")
 
     # Right: Causal occlusion heatmap (mean |delta_llr| on spoof clips)
     det_ids = list(DETECTOR_LABELS.keys())
@@ -675,21 +677,36 @@ def _plot_fig3_spectral_causality(
             s = spf_occ[(spf_occ["detector_id"] == d) & (spf_occ["band"] == b)]["delta_llr"]
             mat[r, c] = float(np.mean(np.abs(s))) if len(s) > 0 else 0.0
 
-    im = ax2.imshow(mat, cmap="YlOrRd", aspect="auto")
-    ax2.set_xticks(np.arange(len(bands)))
+    im = ax2.pcolormesh(mat, cmap="Blues", vmin=0, edgecolors="white", linewidth=1)
+    ax2.invert_yaxis()
+    ax2.set_xticks(np.arange(len(bands)) + 0.5)
     ax2.set_xticklabels(band_labels)
-    ax2.set_yticks(np.arange(len(det_ids)))
+    ax2.set_yticks(np.arange(len(det_ids)) + 0.5)
     ax2.set_yticklabels([DETECTOR_LABELS[d] for d in det_ids])
-    ax2.set_title(r"(b) Causal Occlusion ($|\Delta\mathrm{LLR}|$ on Spoof)", fontweight="bold")
+    ax2.set_title(r"(b) Occlusion (mean $|\Delta\mathrm{LLR}|$)", fontweight="bold")
     for r in range(len(det_ids)):
         for c in range(len(bands)):
-            ax2.text(c, r, f"{mat[r, c]:.2f}", ha="center", va="center", color="black", fontsize=8)
+            ink = "white" if im.norm(mat[r, c]) > 0.62 else "#142638"
+            ax2.text(
+                c + 0.5,
+                r + 0.5,
+                f"{mat[r, c]:.2f}",
+                ha="center",
+                va="center",
+                color=ink,
+                fontsize=9,
+            )
     fig.colorbar(im, ax=ax2, fraction=0.046, pad=0.04)
 
     fig.tight_layout()
-    out_pdf.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_pdf)
-    plt.close(fig)
+    _save_figure(fig, out_pdf)
+
+
+def _acceptance_curve(scores: np.ndarray, lo: float, hi: float) -> tuple[np.ndarray, np.ndarray]:
+    """Empirical P(score >= threshold) in percent, including ties as in compute_act_dcf."""
+    values, counts = np.unique(scores, return_counts=True)
+    accepted = counts[::-1].cumsum()[::-1] * (100.0 / scores.size)
+    return np.r_[lo, values, hi], np.r_[100, accepted, 0]
 
 
 def _plot_fig4_calibration_shift(
@@ -698,41 +715,50 @@ def _plot_fig4_calibration_shift(
     proto_b: dict[str, dict[str, dict[str, Any]]],
     out_pdf: Path,
 ) -> None:
-    """Fig. 4: LLR distribution shift from C0 to C4b with locked C0 threshold tau*."""
-    det_ids = list(DETECTOR_LABELS.keys())
-    fig, axes = plt.subplots(2, 2, figsize=(8.8, 5.2))
-    axes_flat = axes.ravel()
-
-    for ax, det_id in zip(axes_flat, det_ids, strict=True):
-        sub = scores_df[scores_df["detector_id"] == det_id]
-        for cid, col_b, col_s, ls, prefix in (
-            ("C0_clean_wav", OKABE_ITO["blue"], OKABE_ITO["orange"], "-", "C0"),
-            ("C4b_wild05_opus32", OKABE_ITO["sky"], OKABE_ITO["vermilion"], "--", "C4b"),
-        ):
-            sc = sub[sub["condition_id"] == cid]
-            bon = sc[sc["label"] == "bonafide"]["llr_score"].to_numpy()
-            spf = sc[sc["label"] == "spoof"]["llr_score"].to_numpy()
-            # Clip extreme outliers for readable histogram
-            lo, hi = np.quantile(np.concatenate([bon, spf]), [0.01, 0.99])
-            bins = np.linspace(lo, hi, 35)
-            ax.hist(bon, bins=bins, density=True, histtype="step", lw=1.4, linestyle=ls, color=col_b, label=f"{prefix} Bonafide")
-            ax.hist(spf, bins=bins, density=True, histtype="step", lw=1.4, linestyle=ls, color=col_s, label=f"{prefix} Spoof")
-
+    """Fig. 4: Empirical acceptance curves and C4b FAR at the locked C0 threshold."""
+    fig, axes = plt.subplots(2, 2, figsize=(8, 4.8), sharey=True)
+    for ax, det_id in zip(axes.flat, DETECTOR_LABELS, strict=True):
+        sub = scores_df[
+            (scores_df["detector_id"] == det_id)
+            & scores_df["condition_id"].isin(["C0_clean_wav", "C4b_wild05_opus32"])
+        ]
         tau = tau_c0[det_id]
-        ax.axvline(tau, color="black", linestyle=":", lw=1.3, label=r"$\tau^*_{\mathrm{C0}}$")
+        lo = min(sub["llr_score"].min(), tau) - 0.1
+        hi = max(sub["llr_score"].max(), tau) + 0.1
+        for cid, prefix, ls in [("C0_clean_wav", "C0", "-"), ("C4b_wild05_opus32", "C4b", "--")]:
+            sc = sub[sub["condition_id"] == cid]
+            for label, name, color in [
+                ("bonafide", "bona fide", "blue"),
+                ("spoof", "spoof", "vermilion"),
+            ]:
+                scores = sc.loc[sc["label"] == label, "llr_score"].to_numpy()
+                thresholds, accepted = _acceptance_curve(scores, lo, hi)
+                ax.step(
+                    thresholds,
+                    accepted,
+                    where="pre",
+                    color=OKABE_ITO[color],
+                    ls=ls,
+                    lw=1.5,
+                    label=f"{prefix} {name}",
+                )
+        ax.axvline(tau, color="#24364B", linestyle=":", lw=1.5, label="C0 threshold")
         far_c4b = proto_b[det_id]["C4b_wild05_opus32"]["far_at_tau_pct"]
         cllr_c4b = proto_b[det_id]["C4b_wild05_opus32"]["cllr_bits"]
-        ax.set_title(f"{DETECTOR_LABELS[det_id]}  (C4b FAR={far_c4b:.1f}%, $C_{{llr}}$={cllr_c4b:.2f})", fontweight="bold", fontsize=8.8)
-        ax.set_xlabel("LLR Score (higher = bonafide)")
-        ax.set_ylabel("Density")
-        ax.grid(True, linestyle=":", alpha=0.35)
+        ax.scatter(tau, far_c4b, color=OKABE_ITO["vermilion"], edgecolor="white", zorder=5)
+        ax.set_title(
+            f"{DETECTOR_LABELS[det_id]}    FAR {far_c4b:.1f}%    $C_{{llr}}$ {cllr_c4b:.2f}",
+            weight="bold",
+            fontsize=9,
+        )
+        ax.set(xlim=(lo, hi), ylim=(-4, 104), yticks=[0, 25, 50, 75, 100])
+        ax.grid(axis="y")
 
-    handles, labels = axes_flat[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.03), ncol=5, frameon=False)
-    fig.tight_layout()
-    out_pdf.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_pdf)
-    plt.close(fig)
+    fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="upper center", ncol=5, frameon=False)
+    fig.supxlabel("LLR threshold", fontsize=9)
+    fig.supylabel("Accepted as bona fide (%)", fontsize=9)
+    fig.tight_layout(rect=(0.03, 0.04, 1, 0.94))
+    _save_figure(fig, out_pdf)
 
 
 def _plot_fig5_phantom_manifold(
@@ -742,7 +768,9 @@ def _plot_fig5_phantom_manifold(
     out_pdf: Path,
 ) -> None:
     """Fig. 5: 2D SVD/PCA projection of ECAPA-TDNN embeddings + tightness/fidelity bars."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.8, 3.2), gridspec_kw={"width_ratios": [1.25, 1.0]})
+    fig, (ax1, ax2) = plt.subplots(
+        1, 2, figsize=(8, 3.25), gridspec_kw={"width_ratios": [1.25, 1.0]}
+    )
 
     # Deterministic 2D PCA via SVD (zero external dependencies)
     x_centered = ecapa_mat.astype(np.float64) - np.mean(ecapa_mat, axis=0, keepdims=True)
@@ -750,30 +778,40 @@ def _plot_fig5_phantom_manifold(
     proj = x_centered @ vt[:2].T
 
     for src, lbl, col, marker, alpha in (
-        ("bonafide", "Bonafide (Human)", OKABE_ITO["blue"], "o", 0.55),
-        ("cloned", "Zero-Shot Cloned", OKABE_ITO["orange"], "^", 0.25),
-        ("designed", "Phantom Designed", OKABE_ITO["vermilion"], "s", 0.25),
+        ("bonafide", "Human", OKABE_ITO["blue"], "o", 0.55),
+        ("cloned", "Cloned", OKABE_ITO["vermilion"], "^", 0.4),
+        ("designed", "Designed", OKABE_ITO["green"], "s", 0.35),
     ):
         mask = (c0_meta["source_kind"] == src).to_numpy()
-        ax1.scatter(proj[mask, 0], proj[mask, 1], s=10, c=col, marker=marker, alpha=alpha, label=lbl, edgecolors="none")
+        ax1.scatter(
+            proj[mask, 0],
+            proj[mask, 1],
+            s=8,
+            c=col,
+            marker=marker,
+            alpha=alpha,
+            label=lbl,
+            edgecolors="none",
+        )
 
     ax1.set_xlabel("ECAPA-TDNN PC1")
     ax1.set_ylabel("ECAPA-TDNN PC2")
-    ax1.set_title("(a) Speaker Identity Manifold (C0 Clean)", fontweight="bold")
-    ax1.legend(frameon=False, markerscale=1.8, loc="best")
-    ax1.grid(True, linestyle=":", alpha=0.4)
+    ax1.set_title("(a) Speaker embeddings in C0", fontweight="bold")
+    legend = ax1.legend(
+        frameon=False,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.19),
+        ncol=3,
+        handletextpad=0.25,
+        columnspacing=1.1,
+        markerscale=2,
+    )
+    for handle in legend.legend_handles:
+        handle.set_alpha(1)
+    ax1.grid(True)
 
-    # Right: Identity Tightness & Cloning Fidelity
-    tight = manifold.get("intra_speaker_tightness_cosine", {})
-    fid = manifold.get("cloning_fidelity_cosine", {})
-    labels_bar = [
-        "Tight.\nBonafide",
-        "Tight.\nCloned",
-        "Tight.\nPhantom",
-        "Fidel.\n8 steps",
-        "Fidel.\n16 steps",
-        "Fidel.\n32 steps",
-    ]
+    tight = manifold["intra_speaker_tightness_cosine"]
+    fid = manifold["cloning_fidelity_cosine"]
     vals_bar = [
         tight.get("bonafide", 0.0),
         tight.get("cloned", 0.0),
@@ -782,28 +820,18 @@ def _plot_fig5_phantom_manifold(
         fid.get("steps_16", 0.0),
         fid.get("steps_32", 0.0),
     ]
-    cols_bar = [
-        OKABE_ITO["blue"],
-        OKABE_ITO["orange"],
-        OKABE_ITO["vermilion"],
-        OKABE_ITO["sky"],
-        OKABE_ITO["green"],
-        OKABE_ITO["purple"],
-    ]
-    bars = ax2.bar(np.arange(len(labels_bar)), vals_bar, color=cols_bar, alpha=0.9)
-    ax2.set_xticks(np.arange(len(labels_bar)))
-    ax2.set_xticklabels(labels_bar, fontsize=7.5)
-    ax2.set_ylim(0.0, 1.05)
-    ax2.set_ylabel("Cosine Similarity")
-    ax2.set_title("(b) Identity Tightness & Cloning Fidelity", fontweight="bold")
-    ax2.grid(True, axis="y", linestyle=":", alpha=0.45)
-    for b, v in zip(bars, vals_bar, strict=True):
-        ax2.text(b.get_x() + b.get_width() / 2, v + 0.02, f"{v:.2f}", ha="center", va="bottom", fontsize=7.5)
-
+    colors = [OKABE_ITO[c] for c in ("blue", "vermilion", "green")] + ["#435675"] * 3
+    positions = [0, 1, 2, 4, 5, 6]
+    bars = ax2.barh(positions, vals_bar, color=colors, height=0.62)
+    ax2.bar_label(bars, fmt="%.3f", padding=4, fontsize=8)
+    ax2.set_yticks(positions, ["Human", "Cloned", "Designed", "8 steps", "16 steps", "32 steps"])
+    ax2.set(xlim=(0, 1.06), ylim=(6.6, -1.5), xlabel="Cosine similarity")
+    ax2.set_title("(b) Identity metrics", weight="bold")
+    ax2.text(0.02, -0.75, "Within-speaker tightness", weight="bold", fontsize=8)
+    ax2.text(0.02, 3.25, "Cloning fidelity", weight="bold", fontsize=8)
+    ax2.grid(axis="x")
     fig.tight_layout()
-    out_pdf.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_pdf)
-    plt.close(fig)
+    _save_figure(fig, out_pdf)
 
 
 def run_p6(

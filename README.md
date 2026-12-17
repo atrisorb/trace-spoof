@@ -2,7 +2,7 @@
 
 **T**rajectory, **R**eal-world **A**coustics, **C**odec & **E**ntity-genesis Benchmark for Speech Anti-Spoofing.
 
-> Working paper: *"TRACE-Spoof: Auditing Speech Deepfake Detectors Across Diffusion Trajectories,
+> [Working paper (PDF)](paper/main.pdf): *"TRACE-Spoof: Auditing Speech Deepfake Detectors Across Diffusion Trajectories,
 > Phantom Voice Design, and In-the-Wild Opus Channels"* (target: Interspeech / ICASSP / ASVspoof Workshop).
 
 TRACE-Spoof is a controlled, bilingual (EN + IT) factorial benchmark and an open-source toolkit
@@ -84,7 +84,7 @@ Each pipeline is idempotent/resumable and protected by a blocking gate stored in
 | `C4b` (5 dB + Op32) | 45.41 | **36.45** | 45.79 | 43.69 |
 
 - **Opus Cliff**: RawNet2 dominates on clean WAV (`6.21%` EER, `minDCF=0.173`) but suffers a **6× EER collapse** under `libopus 32k` (`37.63%`, `C_llr=1.734`).
-- **Diffusion Trajectory (`H1`, Holm-Bonferroni `p_adj = 0.02`)**: Increasing diffusion steps `8 → 32` significantly degrades SSL detection on clean & Opus 32k (`XLS-R +7.78 pp`, `WavLM +4.70 pp`).
+- **Diffusion Trajectory (`H1`, Holm-Bonferroni `p_adj = 0.02`)**: Increasing diffusion steps `8 → 32` significantly degrades SSL detection on clean audio (XLS-R +7.78 pp, WavLM +4.70 pp) and Opus 32 kb/s (XLS-R +7.20 pp, WavLM +4.03 pp).
 - **Cross-Lingual Gap (`C0`)**: SSL models show a massive Italian generalization penalty (`XLS-R`: `22.95%` EN vs `44.05%` IT; `WavLM`: `17.07%` EN vs `29.86%` IT).
 - **Phantom Speaker Manifold (`ECAPA-TDNN`)**: Zero-shot clones are hyper-consistent (`0.830` intra-speaker cosine vs `0.771` human), whereas parametric Phantom Speakers show strong identity drift (`0.473`, nearest-human cosine distance `0.681 ± 0.113`).
 
@@ -114,7 +114,7 @@ Each pipeline is idempotent/resumable and protected by a blocking gate stored in
 ## Installation
 
 ```powershell
-git clone <repo-url> trace-spoof
+git clone https://github.com/atrisorb/trace-spoof.git trace-spoof
 cd trace-spoof
 uv sync --extra dev
 uv run tracespoof version
@@ -150,6 +150,26 @@ uv run tracespoof run -p P6                 # or: uv run tracespoof report
 skipped on the next run. Items that failed QC or hit a VoiceStudio/network error are retried on resume.
 After 5 consecutive transport failures (backend down) the run stops cleanly and records gate `G2`.
 
+## Paper and figures
+
+Compile the [paper](paper/main.tex) from the repository root with `tectonic paper/main.tex`.
+The first build downloads TeX packages. All figure PDFs, tables and macros are checked in,
+so reading or compiling the paper requires no audio, GPU or model checkpoints.
+
+| Figure | Reading guide |
+| --- | --- |
+| [1 · Protocol](paper/generated/figures/fig1_protocol.pdf) | Follow the two sources through seven shared channels and four detectors. |
+| [2 · Diffusion](paper/generated/figures/fig2_trajectory_eer.pdf) | Rows separate C0, C2 and C4b. Vertical bars show 95% speaker-cluster bootstrap intervals at each step. |
+| [3 · Spectrum](paper/generated/figures/fig3_spectral_causality.pdf) | Bars compare spoof and bona fide power. The heatmap uses only C0 spoof clips and reports mean absolute score changes. |
+| [4 · Calibration](paper/generated/figures/fig4_calibration_shift.pdf) | Each curve shows the percentage scoring at or above the threshold. Dots mark C4b spoof FAR at the locked C0 threshold. |
+| [5 · Identity](paper/generated/figures/fig5_phantom_manifold.pdf) | PCA shows clean embeddings. Bars report cosine similarities in the original embedding space. |
+
+To recompute results, run `uv run tracespoof report` with the local DuckDB manifest,
+G4/G5 passes, scores, acoustics, sub-band attribution, ECAPA tensors and manifold metrics.
+Then run `uv run tracespoof run -p P7` to export the protocol, verify the paper,
+run the audit smoke test, lint, test and build the package. Without a TeX compiler
+P7 checks the paper statically.
+
 ## CLI reference
 
 | Command | Description | Status |
@@ -158,7 +178,7 @@ After 5 consecutive transport failures (backend down) the run stops cleanly and 
 | `tracespoof init [-c CONFIG] [--skip-voicestudio]` | Run `P0` and check gate `G0` | ✅ |
 | `tracespoof run -p P0\|P1\|P2\|P3\|P4\|P5\|P6\|P7 [--workers N] [--detector ID] [--limit N]` | Run a pipeline with gate enforcement | ✅ (`P0`–`P7`) |
 | `tracespoof degrade IN_DIR OUT_DIR --preset clean-lufs23\|whatsapp-opus32\|voip-opus16\|dubbing-bg05` | Standalone BS.1770 + P.56 SNR + `libopus` degradation for any speech dataset | ✅ |
-| `tracespoof report [-c CONFIG]` | Regenerate LaTeX tables, result macros, and vector PDF figures from Parquet stores | ✅ |
+| `tracespoof report [-c CONFIG]` | Regenerate LaTeX tables, result macros, and vector PDF figures from the manifest and P4/P5 artifacts | ✅ |
 | `tracespoof audit --detector-onnx MODEL.onnx\|.pt [--manifest …] [--out report/]` | Audit a third-party ONNX or TorchScript detector on the full matrix | ✅ |
 
 Exit codes: `0` gate passed, `1` gate failed / not yet passed, `2` not implemented, `75` insufficient VRAM.
@@ -170,14 +190,14 @@ configs/            experiment_matrix.yaml, voice_design_grid.yaml, detectors.ya
 sql/schema.sql      DuckDB manifest schema
 src/tracespoof/     cli.py, config.py (Pydantic), db.py, mcp_client.py, protocols.py
   pipelines/        p0_bootstrap.py, p1_curation.py, p1_backgrounds.py, p2_synthesis.py,
-                    p3_degradation.py, p4_inference.py, p5_forensics.py, p6_report.py
+                    p3_degradation.py, p4_inference.py, p5_forensics.py, p6_report.py, p7_release.py
   dsp/              audio_io.py, degradation.py (BS.1770-4, P.56 SNR, libopus pipes)
   detectors/        framing.py, aasist_arch.py, rawnet2_arch.py, zoo.py
   forensics/        spectral.py (Welch sub-band PSD, zero-phase band occlusion)
   metrics/          biometric.py (ROCCH-EER, minDCF/actDCF, C_llr, cluster bootstrap, Holm-Bonferroni)
 tests/              pytest suite (no GPU / VoiceStudio needed)
 data/               (git-ignored) raw corpora, master WAVs, matrix, checkpoints, manifest.duckdb
-paper/              LaTeX sections + generated tables/figures
+paper/              main.tex, references.bib, generated tables, macros and figures
 plan.md             full protocol & blueprint (IT)
 ```
 
@@ -189,7 +209,7 @@ uv run python -c "import duckdb; c=duckdb.connect('data/store/manifest.duckdb', 
 
 ## As-Built Pipeline & Engineering Notes
 
-Key verified implementation details established during execution of `G0`–`G6`:
+Key verified implementation details established during execution of `G0`–`G7`:
 
 - **P2 (Synthesis QC & MCP)**: VoiceStudio standard (`v0.6.1+`) runs on `http://127.0.0.1:3900/mcp/`. `MIN_DURATION_RATIO` is set to `0.30` in `p2_synthesis.py` to accommodate bonafide references with long inter-sentence pauses (e.g., `BON_EN_PRM_069.wav`).
 - **P3 (Symmetric Channels)**: All 24,500 trials pass `max_abs_snr_error_db = 0.0 dB` via ITU-T P.56 active speech power measurement, ITU-R BS.1770-4 (`-23 LUFS` / `-1.0 dBTP`), and in-memory `ffmpeg` `libopus` pipes.
@@ -199,13 +219,13 @@ Key verified implementation details established during execution of `G0`–`G6`:
   - `HFSequenceDetector` (`ssl_aasist_xlsr`, `wavlm_forensic`) uses `transformers`-native checkpoints (no `fairseq` dependency on Windows/Python 3.12), native `.half()` `fp16` weights, and a single last-layer forward hook (`output_hidden_states=False`), reducing peak XLS-R VRAM from `3852 MiB` (PCIe paging) to `965 MiB`.
   - `_safe_infer` automatically catches `torch.cuda.OutOfMemoryError`, clears cache, and halves the batch recursively.
 - **P5 (Mechanistic Forensics)**: Welch PSD (`1024` Hann, 50% overlap) on 24,500 trials; zero-phase Butterworth sub-band occlusion (`B1_0_1k..B4_4_8k`) on 700 stratified `C0` clips × 4 detectors (`11,200` rows); `ECAPA-TDNN` (`speechbrain/spkrec-ecapa-voxceleb`) on 3,500 `C0` trials (`192`-dim).
-- **P6 (Biometrics & Auto-LaTeX)**: Protocol A/B metrics, speaker-stratified cluster bootstrap (`B=2000`), 32 paired hypothesis tests (`H1`–`H4`) with Holm-Bonferroni correction, `129` alphabetic TeX macros (`paper/generated/results_macros.tex`), 4 `booktabs` tables, and 5 Okabe-Ito vector PDF figures (using deterministic NumPy SVD/PCA for Fig. 5 without extra ML dependencies).
+- **P6 (Biometrics & Auto-LaTeX)**: Protocol A/B metrics, speaker-stratified cluster bootstrap (`B=2000`), 32 paired hypothesis tests (`H1`–`H4`) with Holm-Bonferroni correction, `129` alphabetic TeX macros (`paper/generated/results_macros.tex`), 4 `booktabs` tables, and 5 vector PDF figures (using deterministic NumPy SVD/PCA for Fig. 5 without extra ML dependencies).
 
 ## Development
 
 ```powershell
 uv run pytest -q
-uv run ruff check .
+uv run ruff check src tests --exclude src/tracespoof/detectors/aasist_arch.py
 ```
 
 ## Licensing and ethics
@@ -221,6 +241,7 @@ uv run ruff check .
 
 ```bibtex
 @misc{tracespoof2026,
+  author = {Sorbello, Adriano},
   title  = {TRACE-Spoof: Auditing Speech Deepfake Detectors Across Diffusion Trajectories,
             Phantom Voice Design, and In-the-Wild Opus Channels},
   year   = {2026},

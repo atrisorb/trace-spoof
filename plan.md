@@ -728,7 +728,7 @@ Ogni pipeline è progettata come modulo autonomo in `src/tracespoof/pipelines/p{
   4. **Compilazione Automatica Artefatti Editoriali**:
      - Scrive tutte le costanti numeriche in `paper/generated/results_macros.tex` (es. `\newcommand{\eerAasistCleanS08}{...}`).
      - Esporta le 4 tabelle LaTeX `booktabs` in `paper/generated/tables/tab1..tab4.tex`.
-     - Genera le 5 figure vettoriali PDF/SVG (font serif compatibile IEEE/ISCA, palette *colorblind-safe* Okabe-Ito) in `paper/generated/figures/fig1..fig5.pdf`.
+     - Genera le 5 figure vettoriali PDF (DejaVu Sans incorporato, colori e marcatori distinti) in `paper/generated/figures/fig1..fig5.pdf`.
 - **Gate Bloccante `G6`**:
   - Zero macro `NaN`/`TODO` in `results_macros.tex`; tutte le 4 tabelle e 5 figure generate e non vuote.
 
@@ -779,7 +779,7 @@ class SpoofDetector(Protocol):
 2. `tracespoof run --pipeline <P0|P1|P2|P3|P4|P5|P6|P7|ALL>` — Esegue le pipeline del benchmark con barre di avanzamento `rich`, logging strutturato e verifica automatica dei gate `G0..G7`.
 3. `tracespoof degrade <input_dir> <output_dir> --preset <whatsapp-opus32|voip-opus16|dubbing-bg05>` — **Utility standalone ad altissimo valore open-source**: chiunque può usarla su *qualsiasi* dataset vocale per applicare la catena normalizzata ITU-R BS.1770-4 + mixing SNR ITU-T P.56 + `libopus`.
 4. `tracespoof audit --detector-onnx <model.onnx> --manifest data/store/manifest.duckdb --out report/` — Valuta un detector esterno di terze parti sull'intera matrice `TRACE-Spoof` producendo istantaneamente la scheda di robustezza forense (EER, minDCF, $C_{\text{llr}}$, CI 95%).
-5. `tracespoof report` — Rigenera tutte le tabelle LaTeX, macro e figure del paper da `scores.parquet` e `acoustics.parquet`.
+5. `tracespoof report` — Rigenera tutte le tabelle LaTeX, macro e figure del paper dal manifest DuckDB e dagli artefatti locali di P4 e P5.
 
 ---
 
@@ -800,11 +800,11 @@ Target formato primario: **Interspeech / ICASSP** (`4` pagine di contenuto tecni
 
 | Elemento | Contenuto Visualizzato | Pipeline Sorgente | Path Output |
 | :--- | :--- | :---: | :--- |
-| **Fig. 1** | Diagramma architetturale della matrice simmetrica `TRACE-Spoof` (Bonafide vs Cloned vs Phantom Designed × Diffusione × Canali) | `Static TikZ/SVG` | `paper/generated/figures/fig1_protocol.pdf` |
-| **Fig. 2** | Curve di EER (con bande CI 95%) lungo `steps ∈ {8, 16, 32}` per `cloned` vs `designed` attraverso `C0`, `C2 (Opus 32k)` e `C4b (BG 5dB + Opus 32k)` | `P6` | `paper/generated/figures/fig2_trajectory_eer.pdf` |
-| **Fig. 3** | **Spettro Differenziale $\Delta\text{PSD}$ + Heatmap di Occlusione Causale per Sotto-Banda (`0–8 kHz`)**: mostra visivamente la cancellazione degli artefatti a `4–8 kHz` a opera di `libopus` e del background | `P5` + `P6` | `paper/generated/figures/fig3_spectral_causality.pdf` |
-| **Fig. 4** | Shift delle distribuzioni LLR e degrado di calibrazione ($C_{\text{llr}}$ / FAR a soglia fissa $\tau^*_{\text{C0}}$) tra `C0` e `C4b` | `P6` | `paper/generated/figures/fig4_calibration_shift.pdf` |
-| **Fig. 5** | Geometria `ECAPA-TDNN` (UMAP + distribuzione similarità intra-speaker e distanza dal manifold umano per *Phantom Designed* vs *Cloned*) | `P5` + `P6` | `paper/generated/figures/fig5_phantom_manifold.pdf` |
+| **Fig. 1** | Diagramma architetturale della matrice simmetrica `TRACE-Spoof` (Bonafide vs Cloned vs Phantom Designed × Diffusione × Canali) | `P6` (Matplotlib) | `paper/generated/figures/fig1_protocol.pdf` |
+| **Fig. 2** | Curve di EER (con barre verticali per gli IC al 95%) lungo `steps ∈ {8, 16, 32}` per `cloned` vs `designed` attraverso `C0`, `C2 (Opus 32k)` e `C4b (BG 5dB + Opus 32k)` | `P6` | `paper/generated/figures/fig2_trajectory_eer.pdf` |
+| **Fig. 3** | **Spettro Differenziale $\Delta\text{PSD}$ + Heatmap di Occlusione Causale per Sotto-Banda (`0–8 kHz`)**: confronta C0, C2 e C4b per lo spettro e misura la variazione assoluta media dello score sui soli spoof C0 per l’occlusione | `P5` + `P6` | `paper/generated/figures/fig3_spectral_causality.pdf` |
+| **Fig. 4** | Percentuale di campioni accettati in funzione della soglia LLR e metriche di calibrazione ($C_{\text{llr}}$ / FAR a soglia fissa $\tau^*_{\text{C0}}$) tra `C0` e `C4b` | `P6` | `paper/generated/figures/fig4_calibration_shift.pdf` |
+| **Fig. 5** | Geometria `ECAPA-TDNN` (PCA via SVD sui 3.500 embedding C0, similarità intra-speaker e fedeltà della clonazione per numero di passi) | `P5` + `P6` | `paper/generated/figures/fig5_phantom_manifold.pdf` |
 | **Tab. 1** | Statistiche del corpus `TRACE-Spoof` (`EN` + `IT`, durate, SNR, bitrate, cardinalità) | `P6` | `paper/generated/tables/tab1_corpus.tex` |
 | **Tab. 2** | **Tabella Master Condition-Matched**: EER (%) e minDCF `[±CI 95%]` per i 4 detector sulle 7 condizioni `C0..C4b` | `P6` | `paper/generated/tables/tab2_main_results.tex` |
 | **Tab. 3** | Analisi Fattoriale Disaggregata: `Phantom Designed` vs `Zero-Shot Cloned` × `Steps (8, 16, 32)` + $p$-value Holm-Bonferroni | `P6` | `paper/generated/tables/tab3_genesis_steps.tex` |
@@ -832,9 +832,9 @@ Stime calibrate su **`NVIDIA GeForce GTX 1650 (4 GB VRAM)`** + SSD **`F:\` (`134
 
 ---
 
-## 9. Appendice As-Built (Stato Effettivo Verificato `G0`–`G6`, 2026-12-17)
+## 9. Appendice As-Built (Stato Effettivo Verificato `G0`–`G7`, 2026-12-17)
 
-Tutte le pipeline **`P0`–`P6`** hanno superato i relativi gate bloccanti (`G0`–`G6 PASSED`). Scostamenti ingegneristici verificati rispetto al blueprint iniziale:
+Tutte le pipeline **`P0`–`P7`** hanno superato i relativi gate bloccanti (`G0`–`G7 PASSED`). Scostamenti ingegneristici verificati rispetto al blueprint iniziale:
 
 1. **VoiceStudio MCP (`P0`–`P2`)**: migrato a VoiceStudio standard `v0.6.1` sulla porta `http://127.0.0.1:3900/mcp/` (runtime su `F:\AI\VoiceStudioPro\runtime\VoiceStudio`). In `p2_synthesis.py` soglia `MIN_DURATION_RATIO` portata da `0.40` a `0.30` per `BON_EN_PRM_069.wav` (41% pause); `3500/3500` master validati (`G2 PASSED`).
 2. **Symmetric DSP & Opus (`P3`)**: `24500/24500` trial completati su 6 worker CPU in 18m 50s con `max_abs_snr_error_db = 0.0 dB` (`G3 PASSED`).
@@ -845,4 +845,4 @@ Tutte le pipeline **`P0`–`P6`** hanno superato i relativi gate bloccanti (`G0`
    - Batch finali in `configs/detectors.yaml`: `aasist=8`, `rawnet2=8`, `ssl_aasist_xlsr=8`, `wavlm_forensic=12`. `98000/98000` score finiti (`G4 PASSED`).
 4. **Forensica Meccanicistica (`P5`)**: Welch PSD su `24.500` file, occlusione causale Butterworth zero-phase (`B1..B4`) su `700×4×4 = 11.200` valutazioni, `ECAPA-TDNN` su `3.500` file `C0` (`G5 PASSED`).
 5. **Statistiche & Auto-LaTeX (`P6`)**: `B=2000` cluster bootstrap, `32` test `H1`–`H4` con Holm-Bonferroni, `129` macro LaTeX, `4` tabelle `booktabs`, `5` figure PDF vettoriali (proiezione 2D di `fig5` via SVD/PCA deterministica NumPy senza dipendenze esterne) (`G6 PASSED`).
-6. **Release & Auditing (`P7`)**: implementato `tracespoof audit` (supporto `.onnx` via extra `[audit]` `onnxruntime` + TorchScript `.pt`/`.ts` nativo), esportazione `data/store/protocol_manifests_v1.parquet` (`24.500` righe), stesura completa [paper/main.tex](paper/main.tex) + [paper/references.bib](paper/references.bib) con verifica statica di tutte le macro/figure/citazioni, `pytest`, `ruff` e `uv build` (`G7 PASSED`).
+6. **Release & Auditing (`P7`)**: implementato `tracespoof audit` (supporto `.onnx` via extra `[audit]` `onnxruntime` + TorchScript `.pt`/`.ts` nativo), esportazione `data/store/protocol_manifests_v1.parquet` (`24.500` righe), stesura completa [paper/main.tex](paper/main.tex) + [paper/references.bib](paper/references.bib) con verifica di macro, figure e citazioni e compilazione tramite `tectonic paper/main.tex`, `pytest`, `ruff` e `uv build` (`G7 PASSED`).

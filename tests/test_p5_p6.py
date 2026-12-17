@@ -12,6 +12,7 @@ from tracespoof.forensics.spectral import (
     occlude_subband,
 )
 from tracespoof.pipelines.p6_report import (
+    _acceptance_curve,
     _paired_cluster_bootstrap_diff,
     _plot_fig1_protocol,
     _tex_safe_macro_name,
@@ -54,3 +55,10 @@ def test_paired_bootstrap_and_latex_helpers(tmp_path: Path) -> None:
     fig_path = tmp_path / "fig1.pdf"
     _plot_fig1_protocol(fig_path)
     assert fig_path.exists() and fig_path.stat().st_size > 1000
+
+
+def test_acceptance_curve_includes_ties_and_tails() -> None:
+    scores = np.array([-20, 1, 1, 30])
+    thresholds, rates = _acceptance_curve(scores, -21, 31)
+    np.testing.assert_array_equal(thresholds, [-21, -20, 1, 30, 31])
+    np.testing.assert_allclose(rates, [100 * np.mean(scores >= t) for t in thresholds])
