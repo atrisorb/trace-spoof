@@ -66,8 +66,8 @@ Each pipeline is idempotent/resumable and protected by a blocking gate stored in
 | M2 | `P1` | CPU + light GPU | Bona fide curation, DEMAND + HTDemucs background stems, 40 VoiceStudio profiles | ✅ Gate `G1` PASSED |
 | M3 | `P2` | **GPU A** (VoiceStudio only) | 3,000 diffusion masters (`8/16/32` steps), QC + auto-retry | ✅ Gate `G2` PASSED (`3,500/3,500`) |
 | M4 | `P3` | CPU multi-core | `-23 LUFS` normalisation, ITU-T P.56 SNR background mixing, `libopus` chain → 24,500 trials | ✅ Gate `G3` PASSED (`24,500/24,500`, `0.0 dB` SNR err) |
-| M5 | `P4` | **GPU C** (VoiceStudio off) | Detector zoo inference (`AASIST`, `RawNet2`, `XLS-R 300M`, `WavLM-Base+`, OOM-safe 4 GB VRAM) | 🔄 Implemented — running on GPU |
-| M5 | `P5` | CPU + light GPU | Welch sub-band PSD (`0–8 kHz`), causal band occlusion (`700×4×4`), ECAPA-TDNN manifold | ✅ Implemented (queued after `G4`) |
+| M5 | `P4` | **GPU C** (VoiceStudio off) | Detector zoo inference (`AASIST`, `RawNet2`, `XLS-R 300M`, `WavLM-Base+`, OOM-safe 4 GB VRAM) | ✅ Gate `G4` PASSED (`98,000/98,000`, `0` NaN) |
+| M5 | `P5` | CPU + light GPU | Welch sub-band PSD (`0–8 kHz`), causal band occlusion (`700×4×4`), ECAPA-TDNN manifold | 🔄 Running (`--workers 6`) |
 | M6 | `P6` | CPU | Protocol A/B metrics, speaker-cluster bootstrap (`B=2000`), `H1`–`H4` Holm-Bonferroni, LaTeX + 5 PDF figures | ✅ Implemented (queued after `G5`) |
 | M6 | `P7` | CPU | ONNX `tracespoof audit`, paper compilation (`paper/main.tex`), wheel build & release bundle | 🚧 Next |
 
@@ -77,8 +77,8 @@ Each pipeline is idempotent/resumable and protected by a blocking gate stored in
 | --- | --- | --- | --- |
 | `aasist` | Raw Graph Attention | `clovaai/aasist` (`AASIST.pth`) | `fp32` / `batch_size=8` (✅ completed) |
 | `rawnet2` | SincConv + GRU | `caa-speech-detection-asvspoof2019/rawnet2-plateau` (`RawNet2.pth`) | `fp32` / `batch_size=8` (✅ completed) |
-| `ssl_aasist_xlsr` | Wav2Vec2 XLS-R 300M | `Gustking/wav2vec2-large-xlsr-deepfake-audio-classification` | native `fp16` / `batch_size=8` (🔄 running) |
-| `wavlm_forensic` | WavLM-Base+ | `DavidCombei/wavLM-base-Deepfake_V2` | native `fp16` / `batch_size=12` (queued) |
+| `ssl_aasist_xlsr` | Wav2Vec2 XLS-R 300M | `Gustking/wav2vec2-large-xlsr-deepfake-audio-classification` | native `fp16` / `batch_size=8` (✅ completed) |
+| `wavlm_forensic` | WavLM-Base+ | `DavidCombei/wavLM-base-Deepfake_V2` | native `fp16` / `batch_size=12` (✅ completed) |
 
 > **GPU mutex (4 GB rule).** Developed on a GTX 1650 (4 GB). VoiceStudio must be running for `P1`/`P2`
 > and **must be closed** for `P4`/`P5` (P4 exits with code `75` if free VRAM < 3200 MiB).
