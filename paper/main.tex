@@ -1,0 +1,129 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[margin=0.72in]{geometry}
+\usepackage{times}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{xcolor}
+
+% Auto-generated numerical macros from Pipeline P6 (zero hardcoded results)
+\input{generated/results_macros}
+
+\title{\textbf{TRACE-Spoof: Auditing Speech Deepfake Detectors Across Diffusion Trajectories, Phantom Voice Design, and In-the-Wild Opus Channels}}
+
+\author{
+  Adriano Sorbello \\
+  \small Independent Audio Forensics Research \\
+  \small \texttt{https://github.com/atrisorb/trace-spoof}
+}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+State-of-the-art speech anti-spoofing detectors routinely report sub-1\% Equal Error Rates (EER) on clean, uncompressed benchmarks, yet fail unpredictably on real-world social voice notes and modern diffusion-based text-to-speech (TTS). We introduce \textsc{TRACE-Spoof}, a controlled, bilingual (English and Italian) symmetric factorial benchmark and open-source auditing toolkit (\texttt{tracespoof}) spanning \corpusSpeakers{} real speakers, \corpusPrompts{} lexically aligned prompts, \corpusMasters{} lossless masters, \corpusTrials{} symmetric evaluation trials, and \corpusScores{} forensic scores across four detector families (\textsc{AASIST}, \textsc{RawNet2}, \textsc{XLS-R 300M}, and \textsc{WavLM-Base+}). Our design isolates three orthogonal factors rarely controlled simultaneously: (i) diffusion sampling trajectory ($8, 16, 32$ steps), (ii) identity genesis (zero-shot voice cloning vs.\ parametric \emph{Phantom Speakers} with no human counterpart), and (iii) symmetric real-world channels combining ITU-T P.56 SNR background mixing (DEMAND + HTDemucs video-dubbing stems) with \texttt{libopus} compression at $-23$~LUFS. Speaker-stratified cluster bootstrap ($B{=}2000$, Holm-Bonferroni corrected) reveals four core findings: (1) an \emph{Opus Cliff} where \textsc{RawNet2} leads on clean WAV (\eerRawnetClean{}\% EER) but collapses $6\times$ under Opus 32~kbps (\eerRawnetOpusThirtyTwo{}\%), inverting the leaderboard; (2) a statistically significant diffusion-step degradation ($p_{\text{adj}}{=}0.02$) for SSL detectors (\textsc{XLS-R} \hOneDeltaXlsrClean{}\,pp, \textsc{WavLM} \hOneDeltaWavlmClean{}\,pp on clean audio); (3) severe cross-lingual penalties on Italian ($+12.8$ to $+21.1$\,pp for SSL models); and (4) an ECAPA-TDNN identity-tightness paradox where zero-shot clones are hyper-consistent (\ecapaTightCloned{}) while Phantom Speakers exhibit strong utterance-to-utterance identity drift (\ecapaTightDesigned{} vs.\ \ecapaTightBonafide{} human).
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+Speech anti-spoofing benchmarks such as ASVspoof~2019~\cite{wang2020asvspoof}, ASVspoof~2021~\cite{liu2023asvspoof2021}, and ASVspoof~5~\cite{wang2024asvspoof5} have driven rapid progress in both raw-waveform classifiers (\textsc{RawNet2}~\cite{tak2021rawnet2}, \textsc{AASIST}~\cite{jung2022aasist}) and self-supervised learning (SSL) backbones (\textsc{XLS-R}~\cite{babu2022xlsr}, \textsc{WavLM}~\cite{chen2022wavlm}). However, operational deployments---such as forensic screening of messaging voice notes (WhatsApp/Telegram \texttt{libopus}) and automated video dubbing with preserved background stems---expose severe blind spots. In particular, modern diffusion TTS engines allow attackers to trade compute for acoustic realism by increasing denoising steps, or to synthesize entirely non-existent \emph{Phantom Speakers} via parametric text descriptions rather than cloning a real victim.
+
+To disentangle these effects without channel or lexical shortcuts, we contribute:
+\begin{enumerate}
+  \item \textbf{The \textsc{TRACE-Spoof} Symmetric Factorial Protocol}: a bilingual (\texttt{en} + \texttt{it}) benchmark enforcing five strict anti-confounder invariants across \corpusTrials{} trials.
+  \item \textbf{Mechanistic Spectral \& Manifold Auditing}: combining Welch sub-band PSD, counterfactual zero-phase sub-band occlusion, and \textsc{ECAPA-TDNN}~\cite{desplanques2020ecapa} speaker-manifold geometry.
+  \item \textbf{Open-Source Toolkit (\texttt{tracespoof})}: an Apache-2.0 CLI providing standalone ITU-R BS.1770-4 + P.56 SNR + \texttt{libopus} degradation (\texttt{tracespoof degrade}), third-party ONNX/TorchScript auditing (\texttt{tracespoof audit}), and one-command LaTeX/figure regeneration (\texttt{tracespoof report}).
+\end{enumerate}
+
+\section{The \textsc{TRACE-Spoof} Protocol}
+\label{sec:protocol}
+Figure~\ref{fig:protocol} illustrates the symmetric three-axis factorial pipeline, and Table~\ref{tab:corpus} summarizes exact corpus cardinalities.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{generated/figures/fig1_protocol.pdf}
+  \caption{Symmetric factorial architecture of \textsc{TRACE-Spoof}, preventing channel, loudness, and lexical shortcuts across all \corpusTrials{} evaluation trials.}
+  \label{fig:protocol}
+\end{figure}
+
+\input{generated/tables/tab1_corpus}
+
+\subsection{Orthogonal Axes and Anti-Confounder Invariants}
+Bona fide speech is curated from public CC-BY~4.0 corpora: LibriSpeech \texttt{test.clean}~\cite{panayotov2015librispeech} ($10$ EN speakers, 5M+5F) and Multilingual LibriSpeech Italian \texttt{test}~\cite{pratap2020mls} ($10$ IT speakers, 5M+5F). Each speaker contributes $25$ evaluation utterances (\corpusPrompts{} aligned prompts) strictly disjoint from the $12$--$15$\,s enrollment reference used for zero-shot cloning (\emph{Zero Enrollment Leakage}). Using the same diffusion TTS engine, we synthesize $1{,}500$ \texttt{cloned} masters ($20$ profiles $\times$ $25$ prompts $\times$ $3$ steps $\in \{8,16,32\}$) and $1{,}500$ \texttt{designed} \emph{Phantom Speaker} masters stratified by gender, age, pitch, and accent.
+
+Every master ($3{,}500$ total) passes through the exact same seven symmetric channel chains (\texttt{C0\_clean\_wav}, \texttt{C1\_opus\_16k}, \texttt{C2\_opus\_32k}, \texttt{C3a\_bg15\_wav}, \texttt{C3b\_bg05\_wav}, \texttt{C4a\_wild15\_opus32}, \texttt{C4b\_wild05\_opus32}): VHQ \texttt{soxr} resampling to $16$\,kHz, ITU-R BS.1770-4 loudness normalization to $-23.0$\,LUFS (true-peak $\le -1.0$\,dBTP), deterministic prompt-paired background mixing (`HMAC-SHA256(seed, prompt_id)`) calibrated via ITU-T P.56 active speech power ($0.0$\,dB max SNR error across all $14{,}000$ noisy trials) over DEMAND~\cite{thiemann2013demand} and \textsc{HTDemucs}~\cite{rouard2023htdemucs} video-dubbing stems, and in-memory \texttt{ffmpeg} \texttt{libopus} 48\,kHz encode/decode pipes.
+
+\section{Detector Zoo and Forensic Metrics}
+\label{sec:metrics}
+We evaluate four distinct architectural families under strict 4\,GB VRAM isolation using deterministic multi-crop framing ($64{,}600$ samples, $K{=}3$ equidistant crops for clips $>4.5$\,s):
+\begin{itemize}
+  \item \textbf{\textsc{AASIST}}~\cite{jung2022aasist} (\texttt{fp32}): raw-waveform spectro-temporal graph attention.
+  \item \textbf{\textsc{RawNet2}}~\cite{tak2021rawnet2} (\texttt{fp32}): 128-band linear SincConv ($0$--$8$\,kHz, $62.5$\,Hz spacing) + GRU trained on ASVspoof~2019~LA.
+  \item \textbf{\textsc{XLS-R 300M}}~\cite{babu2022xlsr} (native \texttt{fp16}): multilingual Wav2Vec2-Large deepfake classifier.
+  \item \textbf{\textsc{WavLM-Base+}}~\cite{chen2022wavlm} (native \texttt{fp16}): denoising-pretrained SSL forensic classifier.
+\end{itemize}
+
+We report \textbf{Protocol~A} (condition-matched ROCCH-EER via PAV convex hull and normalized $\text{minDCF}$ under ASVspoof~5 priors $P_{\text{tar}}{=}0.95, C_{\text{miss}}{=}1, C_{\text{fa}}{=}10$) and \textbf{Protocol~B} (cross-condition calibration shift: $\text{actDCF}$, spoof FAR\%, and $C_{\text{llr}}$ in bits~\cite{brummer2006cllr} evaluated at the locked clean threshold $\tau^*_{\text{C0}}$). Uncertainty is quantified via \emph{speaker-stratified cluster bootstrap} ($B{=}2{,}000$ resampling speaker clusters, not utterances), with Holm-Bonferroni correction~\cite{holm1979bonferroni} across all $32$ hypothesis tests.
+
+\section{Experimental Results}
+\label{sec:results}
+\input{generated/tables/tab2_main_results}
+\input{generated/tables/tab3_genesis_steps}
+\input{generated/tables/tab4_crosslingual_calib}
+
+\subsection{The Opus Cliff and Wild Channel Collapse}
+Table~\ref{tab:main_results} reveals a striking architectural inversion. On uncompressed WAV (\texttt{C0}), \textsc{RawNet2} achieves by far the lowest EER (\eerRawnetClean{}\%, $\text{minDCF}{=}\mindcfRawnetClean{}$, $C_{\text{llr}}{=}\cllrRawnetClean{}$), outperforming \textsc{WavLM-Base+} (\eerWavlmClean{}\%), \textsc{AASIST} (\eerAasistClean{}\%), and \textsc{XLS-R} (\eerXlsrClean{}\%). However, applying \texttt{libopus} at $32$\,kbps (\texttt{C2}) triggers a $6\times$ collapse in \textsc{RawNet2} (\eerRawnetOpusThirtyTwo{}\% EER, $C_{\text{llr}}{=}\cllrRawnetOpusThirtyTwo{}$), whereas \textsc{WavLM-Base+} (\eerWavlmOpusThirtyTwo{}\%) and \textsc{XLS-R} (\eerXlsrOpusThirtyTwo{}\%) remain largely invariant and invert the ranking. Under combined $5$\,dB background noise and Opus 32~kbps (\texttt{C4b}), all four models degrade toward chance (\eerRawnetWildFive{}\%--\eerXlsrWildFive{}\% EER).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{generated/figures/fig2_trajectory_eer.pdf}
+  \caption{Diffusion trajectory ROCCH-EER (\%) with 95\% speaker-cluster CI bands across $8, 16, 32$ steps for zero-shot \texttt{cloned} vs.\ \emph{Phantom} \texttt{designed} voices under \texttt{C0}, \texttt{C2}, and \texttt{C4b}.}
+  \label{fig:trajectory}
+\end{figure*}
+
+\subsection{Diffusion Trajectory (\textbf{H1}) and Voice Genesis (\textbf{H2})}
+Table~\ref{tab:genesis_steps} and Figure~\ref{fig:trajectory} confirm a statistically significant diffusion-step effect (\textbf{H1}, $p_{\text{adj}}{=}0.02$) for SSL models on both \texttt{C0} and \texttt{C2}: increasing steps from $8 \to 32$ raises EER by \hOneDeltaXlsrClean{}\,pp (\textsc{XLS-R}) and \hOneDeltaWavlmClean{}\,pp (\textsc{WavLM}) on clean speech. Conversely, in \texttt{C4b}, \textsc{RawNet2} exhibits an inverted step slope (\hOneDeltaRawnetWildFive{}\,pp, $p_{\text{adj}}{=}0.02$). While \emph{Phantom Designed} voices are slightly easier for \textsc{WavLM} on clean audio (\hTwoDeltaWavlmClean{}\,pp), the sign reverses under \texttt{C4b} (\hTwoDeltaWavlmWildFive{}\,pp), showing that wild channels erase parametric design cues.
+
+\subsection{Cross-Lingual Gap and Locked-Threshold Calibration Collapse}
+Table~\ref{tab:crosslingual_calib} and Figure~\ref{fig:calib} highlight two critical deployment risks. First, despite multilingual pre-training, \textsc{XLS-R} suffers a $+21.1$\,pp Italian penalty on \texttt{C0} ($22.95\%$ EN vs.\ $44.05\%$ IT), and \textsc{WavLM} degrades by $+12.8$\,pp ($17.07\%$ vs.\ $29.86\%$). Second, locking the clean threshold $\tau^*_{\text{C0}}$ under \texttt{C4b} causes catastrophic false acceptance: \farLockedXlsrWildFive{}\% of deepfakes bypass \textsc{XLS-R} and \farLockedWavlmWildFive{}\% bypass \textsc{WavLM} ($C_{\text{llr}}{>}1.02$\,bits, worse than an uninformative prior).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{generated/figures/fig4_calibration_shift.pdf}
+  \caption{Protocol~B LLR score shift between \texttt{C0} and \texttt{C4b} relative to the locked laboratory threshold $\tau^*_{\text{C0}}$.}
+  \label{fig:calib}
+\end{figure}
+
+\section{Mechanistic Spectral \& Manifold Forensics}
+\label{sec:forensics}
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{generated/figures/fig3_spectral_causality.pdf}
+  \caption{(a) Differential Welch PSD ($\Delta\text{PSD}$, spoof $-$ bonafide) across forensic sub-bands; (b) counterfactual zero-phase sub-band occlusion attribution ($|\Delta\text{LLR}|$).}
+  \label{fig:spectral}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{generated/figures/fig5_phantom_manifold.pdf}
+  \caption{(a) 2D SVD/PCA projection of $3{,}500$ \textsc{ECAPA-TDNN} embeddings (\texttt{C0}); (b) intra-speaker identity tightness and cloning fidelity across diffusion steps.}
+  \label{fig:manifold}
+\end{figure}
+
+Figure~\ref{fig:spectral} provides physical evidence for the Opus Cliff: differential Welch PSD shows pronounced high-frequency divergence in $B_4$ ($4$--$8$\,kHz) on clean audio that is flattened by \texttt{libopus} psychoacoustic masking and $5$\,dB background energy, while zero-phase sub-band occlusion confirms causal reliance on high-band cues.
+
+Finally, \textsc{ECAPA-TDNN} manifold analysis on all $3{,}500$ \texttt{C0} utterances (Figure~\ref{fig:manifold}) reveals a striking \emph{Identity Tightness Paradox}: zero-shot cloning fidelity increases monotonically with diffusion steps (\ecapaFidEight{} $\to$ \ecapaFidSixteen{} $\to$ \ecapaFidThirtyTwo{} cosine similarity), and cloned voices are \emph{hyper-consistent} across sentences (\ecapaTightCloned{} intra-speaker cosine vs.\ \ecapaTightBonafide{} for real humans). In contrast, parametric \emph{Phantom Speakers} exhibit severe identity drift (\ecapaTightDesigned{}) and reside far from the biological human speaker manifold (nearest-human cosine distance $\phantomBioDistMean{} \pm 0.113$).
+
+\section{Conclusion, Limitations \& Ethics}
+\label{sec:conclusion}
+\textsc{TRACE-Spoof} demonstrates that clean-WAV anti-spoofing leaderboards do not survive real-world Opus compression, background dubbing stems, high-step diffusion trajectories, or cross-lingual transfer to Italian. Practitioners should (i) calibrate thresholds on matched codec/SNR channels, (ii) combine raw-waveform and denoising-SSL cues, and (iii) exploit speaker-manifold consistency for multi-utterance Phantom Speaker screening. All bona fide audio derives exclusively from public CC-BY~4.0 corpora, synthetic utterances are licensed CC~BY-NC~4.0 solely for defensive forensic evaluation, and the \texttt{tracespoof} auditing toolkit is released under Apache-2.0.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

@@ -69,7 +69,7 @@ Each pipeline is idempotent/resumable and protected by a blocking gate stored in
 | M5 | `P4` | **GPU C** (VoiceStudio off) | Detector zoo inference (`AASIST`, `RawNet2`, `XLS-R 300M`, `WavLM-Base+`, OOM-safe 4 GB VRAM) | ✅ Gate `G4` PASSED (`98,000/98,000`, `0` NaN) |
 | M5 | `P5` | CPU + light GPU | Welch sub-band PSD (`0–8 kHz`), causal band occlusion (`700×4×4`), ECAPA-TDNN manifold | ✅ Gate `G5` PASSED (`24.5k` acoustics, `11.2k` occlusion, `3.5k` ECAPA) |
 | M6 | `P6` | CPU | Protocol A/B metrics, speaker-cluster bootstrap (`B=2000`), `H1`–`H4` Holm-Bonferroni, LaTeX + 5 PDF figures | ✅ Gate `G6` PASSED (`129` macros, `4` tables, `5` PDF figures) |
-| M6 | `P7` | CPU | ONNX `tracespoof audit`, paper compilation (`paper/main.tex`), wheel build & release bundle | 🚧 Next |
+| M6 | `P7` | CPU | ONNX/TorchScript `tracespoof audit`, `paper/main.tex` verification, `protocol_manifests_v1.parquet`, `uv build` | ✅ Gate `G7` PASSED |
 
 ### Headline Experimental Findings (Gate `G6`, `98,000` scores)
 
@@ -156,10 +156,10 @@ After 5 consecutive transport failures (backend down) the run stops cleanly and 
 | --- | --- | --- |
 | `tracespoof version` | Print version | ✅ |
 | `tracespoof init [-c CONFIG] [--skip-voicestudio]` | Run `P0` and check gate `G0` | ✅ |
-| `tracespoof run -p P0\|P1\|P2\|P3\|P4\|P5\|P6 [--workers N] [--detector ID] [--limit N]` | Run a pipeline with gate enforcement | ✅ (`P0`–`P6`) |
+| `tracespoof run -p P0\|P1\|P2\|P3\|P4\|P5\|P6\|P7 [--workers N] [--detector ID] [--limit N]` | Run a pipeline with gate enforcement | ✅ (`P0`–`P7`) |
 | `tracespoof degrade IN_DIR OUT_DIR --preset clean-lufs23\|whatsapp-opus32\|voip-opus16\|dubbing-bg05` | Standalone BS.1770 + P.56 SNR + `libopus` degradation for any speech dataset | ✅ |
 | `tracespoof report [-c CONFIG]` | Regenerate LaTeX tables, result macros, and vector PDF figures from Parquet stores | ✅ |
-| `tracespoof audit --detector-onnx MODEL.onnx [--manifest …] [--out report/]` | Audit a third-party ONNX detector on the full matrix | 🚧 M6 (`P7`) |
+| `tracespoof audit --detector-onnx MODEL.onnx\|.pt [--manifest …] [--out report/]` | Audit a third-party ONNX or TorchScript detector on the full matrix | ✅ |
 
 Exit codes: `0` gate passed, `1` gate failed / not yet passed, `2` not implemented, `75` insufficient VRAM.
 

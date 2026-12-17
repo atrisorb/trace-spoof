@@ -17,6 +17,7 @@ from tracespoof.pipelines.p3_degradation import degrade_directory, run_p3
 from tracespoof.pipelines.p4_inference import run_p4
 from tracespoof.pipelines.p5_forensics import run_p5
 from tracespoof.pipelines.p6_report import run_p6
+from tracespoof.pipelines.p7_release import audit_external_detector, run_p7
 
 app = typer.Typer(
     name="tracespoof",
@@ -313,8 +314,32 @@ def run(
             raise typer.Exit(code=1)
         return
 
+    if target == "P7":
+        res_p7 = run_p7(experiment_config=config)
+        table = Table(title="Pipeline P7 / Gate G7")
+        table.add_column("Metric", style="bold")
+        table.add_column("Value")
+        for key in (
+            "protocol_manifest_rows",
+            "paper",
+            "audit_smoke_ok",
+            "ruff_ok",
+            "pytest_ok",
+            "uv_build_ok",
+        ):
+            table.add_row(key, str(res_p7.metrics.get(key)))
+        console.print(table)
+        if res_p7.passed:
+            console.print("[bold green]Gate G7 PASSED.[/bold green]")
+        else:
+            console.print("[bold red]Gate G7 FAILED:[/bold red]")
+            for f in res_p7.failures:
+                console.print(f"  - {f}")
+            raise typer.Exit(code=1)
+        return
+
     console.print(
-        f"[yellow]Pipeline '{target}' is not yet implemented (currently available: P0, P1, P2, P3, P4, P5, P6).[/yellow]"
+        f"[yellow]Pipeline '{target}' is not yet implemented (currently available: P0–P7).[/yellow]"
     )
     raise typer.Exit(code=2)
 
@@ -354,7 +379,10 @@ def degrade(
 def audit(
     detector_onnx: Annotated[
         Path,
-        typer.Option("--detector-onnx", help="Path to ONNX detector model."),
+        typer.Option(
+            "--detector-onnx",
+            help="Path to external detector model (.onnx or TorchScript .pt/.ts).",
+        ),
     ],
     manifest: Annotated[
         Path,
@@ -364,13 +392,17 @@ def audit(
         Path,
         typer.Option("--out", help="Output directory for audit report."),
     ] = Path("report"),
+    limit: Annotated[
+        int | None,
+        typer.Option("--limit", help="Optional trial limit for quick smoke audits."),
+    ] = None,
 ) -> None:
-    """Audit an external ONNX spoof detector against the TRACE-Spoof matrix."""
+    """Audit an external ONNX or TorchScript spoof detector against the TRACE-Spoof matrix."""
+    rep = audit_external_detector(detector_onnx, manifest, out, limit=limit)
     console.print(
-        f"[yellow]audit will be implemented in Milestone M5/M6 (P4/P6). "
-        f"Received: {detector_onnx}, {manifest}, {out}[/yellow]"
+        f"[bold green]Audit complete ({rep['n_trials_evaluated']} trials) -> "
+        f"{out / 'audit_summary.md'}[/bold green]"
     )
-    raise typer.Exit(code=2)
 
 
 @app.command()
