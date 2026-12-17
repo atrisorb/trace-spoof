@@ -252,17 +252,18 @@ def run_p16_confirm(
             db.conn.execute(
                 """
                 INSERT OR REPLACE INTO calibration_runs
-                    (cal_id, run_id, fit_cohort_id, detector_id, method, polarity_sign,
-                     params_json, threshold_opt)
-                VALUES (?, ?, 'D1', ?, 'platt_llr', ?, ?, ?)
+                    (cal_id, run_id, dev_cohort_id, eval_cohort_id, detector_id, condition_scope,
+                     method, slope_a, intercept_b, tau_opt, params_json)
+                VALUES (?, ?, 'D1', 'D2', ?, 'multichannel', 'logistic_affine', ?, ?, ?, ?)
                 """,
                 [
                     cal_id,
                     run_id,
                     det_id,
-                    float(cinfo["polarity_sign"]),
-                    json.dumps(cinfo),
+                    float(cinfo["multichannel_platt_a"]),
+                    float(cinfo["multichannel_platt_b"]),
                     float(cinfo["tau_clean_opt_raw"]),
+                    json.dumps(cinfo),
                 ],
             )
 
@@ -424,24 +425,32 @@ def run_p16_confirm(
         # Persist statistical_tests to research.duckdb
         for t in primary_tests:
             tid = derive_id(cohort="D2", source_hash=t["test_name"], params={"run": run_id}, version="v2", prefix="stat")
+            metric_name = "mindcf" if "mindcf" in t["test_name"] else "eer_pct"
+            equiv_ok = bool(t["ci_95_low"] > -t["margin"] and t["ci_95_high"] < t["margin"])
             db.conn.execute(
                 """
                 INSERT OR REPLACE INTO statistical_tests
-                    (test_id, run_id, cohort_id, hypothesis_id, test_name, estimate,
-                     ci_low, ci_high, p_raw, p_adjusted, adjustment_method, verdict, metadata_json)
-                VALUES (?, ?, 'D2', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (test_id, run_id, cohort_id, hypothesis_id, family, contrast_name, metric_name,
+                     point_estimate, ci_low, ci_high, p_value_raw, p_value_adj, adj_method,
+                     equiv_margin, equiv_passed, n_clusters, n_trials, n_bootstrap, verdict, details_json)
+                VALUES (?, ?, 'D2', ?, 'primary', ?, ?, ?, ?, ?, ?, ?, 'holm', ?, ?, ?, ?, ?, ?, ?)
                 """,
                 [
                     tid,
                     run_id,
                     t["family"],
                     t["test_name"],
+                    metric_name,
                     t["estimate"],
                     t["ci_95_low"],
                     t["ci_95_high"],
                     t["p_raw"],
                     t["p_adjusted"],
-                    t["adjustment"],
+                    t["margin"],
+                    equiv_ok,
+                    len(spk_prompts),
+                    int(T.shape[0]),
+                    n_boot,
                     t["verdict"],
                     json.dumps(t),
                 ],

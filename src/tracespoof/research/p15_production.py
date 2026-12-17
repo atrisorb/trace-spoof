@@ -296,7 +296,7 @@ def run_p15_production(
                             INSERT OR REPLACE INTO generation_runs
                                 (gen_id, run_id, cohort_id, participant_id, prompt_id, engine_id,
                                  engine_revision, source_kind, diffusion_steps, seed, realization_idx,
-                                 output_path, output_sha256, duration_s, elapsed_s, status)
+                                 output_path, output_sha256, duration_s, generation_time_s, status)
                             VALUES (?, ?, ?, ?, ?, 'omnivoice', 'voicestudio_mcp', 'designed', ?, NULL, ?, ?, ?, ?, ?, 'VALIDATED')
                             """,
                             [
@@ -361,32 +361,53 @@ def run_p15_production(
                             wsha = sha256_file(m["wav_path"])
                             wer_v = float(wer_d["wer"])
                             band = str(wer_d["wer_band"])
+                            qc_id = derive_id(
+                                cohort=m["cohort_id"],
+                                source_hash=m["master_id"],
+                                params={"asr": asr_label},
+                                version="v2",
+                                prefix="qc",
+                            )
+                            rel_wav = str(Path(m["wav_path"]).relative_to(paths.project_root)).replace("\\", "/")
                             db.conn.execute(
                                 """
                                 INSERT OR REPLACE INTO audio_quality
-                                    (master_id, cohort_id, wav_sha256, asr_model, asr_lang,
-                                     ref_transcript, asr_transcript, ref_norm, asr_norm,
-                                     wer, cer, wer_band, duration_s, rms_dbfs, lufs, peak_dbfs,
-                                     clipping_ratio, speech_activity_ratio)
-                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                    (qc_id, run_id, cohort_id, master_id, wav_path, wav_sha256,
+                                     lang, source_kind, reference_text, asr_model,
+                                     asr_transcript_raw, asr_transcript_norm, reference_text_norm,
+                                     asr_detected_lang, wer, cer, wer_band,
+                                     substitutions, insertions, deletions, ref_words,
+                                     duration_s, rms_dbfs, loudness_lufs, peak_dbfs,
+                                     clipping_samples, clipping_ratio, speech_activity_ratio)
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                                 """,
                                 [
-                                    m["master_id"],
+                                    qc_id,
+                                    run_id,
                                     m["cohort_id"],
+                                    m["master_id"],
+                                    rel_wav,
                                     wsha,
-                                    asr_label,
                                     m["lang"],
+                                    m["source_kind"],
                                     m["transcript"],
+                                    asr_label,
                                     hyp,
-                                    ref_norm,
                                     hyp_norm,
+                                    ref_norm,
+                                    m["lang"],
                                     wer_v,
                                     float(wer_d["cer"]),
                                     band,
+                                    int(wer_d["substitutions"]),
+                                    int(wer_d["insertions"]),
+                                    int(wer_d["deletions"]),
+                                    int(wer_d["ref_words"]),
                                     float(qc["duration_s"]),
                                     float(qc["rms_dbfs"]),
-                                    float(qc["lufs"]),
+                                    float(qc["loudness_lufs"]),
                                     float(qc["peak_dbfs"]),
+                                    int(qc.get("clipping_samples", 0)),
                                     float(qc["clipping_ratio"]),
                                     float(qc["speech_activity_ratio"]),
                                 ],
