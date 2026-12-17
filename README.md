@@ -67,9 +67,26 @@ Each pipeline is idempotent/resumable and protected by a blocking gate stored in
 | M3 | `P2` | **GPU A** (VoiceStudio only) | 3,000 diffusion masters (`8/16/32` steps), QC + auto-retry | ✅ Gate `G2` PASSED (`3,500/3,500`) |
 | M4 | `P3` | CPU multi-core | `-23 LUFS` normalisation, ITU-T P.56 SNR background mixing, `libopus` chain → 24,500 trials | ✅ Gate `G3` PASSED (`24,500/24,500`, `0.0 dB` SNR err) |
 | M5 | `P4` | **GPU C** (VoiceStudio off) | Detector zoo inference (`AASIST`, `RawNet2`, `XLS-R 300M`, `WavLM-Base+`, OOM-safe 4 GB VRAM) | ✅ Gate `G4` PASSED (`98,000/98,000`, `0` NaN) |
-| M5 | `P5` | CPU + light GPU | Welch sub-band PSD (`0–8 kHz`), causal band occlusion (`700×4×4`), ECAPA-TDNN manifold | 🔄 Running (`--workers 6`) |
-| M6 | `P6` | CPU | Protocol A/B metrics, speaker-cluster bootstrap (`B=2000`), `H1`–`H4` Holm-Bonferroni, LaTeX + 5 PDF figures | ✅ Implemented (queued after `G5`) |
+| M5 | `P5` | CPU + light GPU | Welch sub-band PSD (`0–8 kHz`), causal band occlusion (`700×4×4`), ECAPA-TDNN manifold | ✅ Gate `G5` PASSED (`24.5k` acoustics, `11.2k` occlusion, `3.5k` ECAPA) |
+| M6 | `P6` | CPU | Protocol A/B metrics, speaker-cluster bootstrap (`B=2000`), `H1`–`H4` Holm-Bonferroni, LaTeX + 5 PDF figures | ✅ Gate `G6` PASSED (`129` macros, `4` tables, `5` PDF figures) |
 | M6 | `P7` | CPU | ONNX `tracespoof audit`, paper compilation (`paper/main.tex`), wheel build & release bundle | 🚧 Next |
+
+### Headline Experimental Findings (Gate `G6`, `98,000` scores)
+
+| Condition | AASIST EER (%) | RawNet2 EER (%) | XLS-R 300M EER (%) | WavLM-Base+ EER (%) |
+| --- | :---: | :---: | :---: | :---: |
+| `C0` (Clean WAV) | 32.93 | **6.21** | 34.98 | 27.01 |
+| `C1` (Opus 16k) | 35.60 | 37.70 | 37.85 | **33.45** |
+| `C2` (Opus 32k) | 33.99 | 37.63 | 31.11 | **27.96** |
+| `C3a` (BG 15 dB) | 36.94 | **13.10** | 42.71 | 38.33 |
+| `C3b` (BG 5 dB) | 44.48 | **27.97** | 47.24 | 43.69 |
+| `C4a` (15 dB + Op32) | 37.42 | **37.31** | 41.47 | 38.10 |
+| `C4b` (5 dB + Op32) | 45.41 | **36.45** | 45.79 | 43.69 |
+
+- **Opus Cliff**: RawNet2 dominates on clean WAV (`6.21%` EER, `minDCF=0.173`) but suffers a **6× EER collapse** under `libopus 32k` (`37.63%`, `C_llr=1.734`).
+- **Diffusion Trajectory (`H1`, Holm-Bonferroni `p_adj = 0.02`)**: Increasing diffusion steps `8 → 32` significantly degrades SSL detection on clean & Opus 32k (`XLS-R +7.78 pp`, `WavLM +4.70 pp`).
+- **Cross-Lingual Gap (`C0`)**: SSL models show a massive Italian generalization penalty (`XLS-R`: `22.95%` EN vs `44.05%` IT; `WavLM`: `17.07%` EN vs `29.86%` IT).
+- **Phantom Speaker Manifold (`ECAPA-TDNN`)**: Zero-shot clones are hyper-consistent (`0.830` intra-speaker cosine vs `0.771` human), whereas parametric Phantom Speakers show strong identity drift (`0.473`, nearest-human cosine distance `0.681 ± 0.113`).
 
 ### Verified Detector Zoo (`configs/detectors.yaml`)
 

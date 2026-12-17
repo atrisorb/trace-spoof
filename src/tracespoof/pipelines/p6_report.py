@@ -312,7 +312,7 @@ def _generate_macros(
 
     # Manifold macros
     fid = manifold.get("cloning_fidelity_cosine", {})
-    tight = manifold.get("intra_profile_tightness_cosine", {})
+    tight = manifold.get("intra_speaker_tightness_cosine", {})
     lines.append(f"\\newcommand{{\\ecapaFidEight}}{{{fid.get('steps_08', 0.0):.3f}}}")
     lines.append(f"\\newcommand{{\\ecapaFidSixteen}}{{{fid.get('steps_16', 0.0):.3f}}}")
     lines.append(f"\\newcommand{{\\ecapaFidThirtyTwo}}{{{fid.get('steps_32', 0.0):.3f}}}")
@@ -320,7 +320,7 @@ def _generate_macros(
     lines.append(f"\\newcommand{{\\ecapaTightCloned}}{{{tight.get('cloned', 0.0):.3f}}}")
     lines.append(f"\\newcommand{{\\ecapaTightDesigned}}{{{tight.get('designed', 0.0):.3f}}}")
     lines.append(
-        f"\\newcommand{{\\phantomBioDistMean}}{{{manifold.get('phantom_to_human_cosine_dist_mean', 0.0):.3f}}}"
+        f"\\newcommand{{\\phantomBioDistMean}}{{{manifold.get('phantom_nearest_human_cosine_dist_mean', 0.0):.3f}}}"
     )
 
     # Hypothesis summary macros (C4b / C0)
@@ -764,7 +764,7 @@ def _plot_fig5_phantom_manifold(
     ax1.grid(True, linestyle=":", alpha=0.4)
 
     # Right: Identity Tightness & Cloning Fidelity
-    tight = manifold.get("intra_profile_tightness_cosine", {})
+    tight = manifold.get("intra_speaker_tightness_cosine", {})
     fid = manifold.get("cloning_fidelity_cosine", {})
     labels_bar = [
         "Tight.\nBonafide",
@@ -806,11 +806,14 @@ def _plot_fig5_phantom_manifold(
     plt.close(fig)
 
 
-def run_p6(experiment_config: Path | None = None) -> P6Result:
+def run_p6(
+    project_root: Path | None = None,
+    experiment_config: Path | None = None,
+) -> P6Result:
     """Execute Pipeline P6: Biometric evaluation, cluster bootstrap, LaTeX & vector figures."""
-    cfg = load_configs(experiment_config=experiment_config)
-    root = cfg.root_dir
-    db_path = root / cfg.experiment.paths.manifest_db
+    root = (project_root or Path.cwd()).resolve()
+    cfg = load_configs(project_root=root, experiment_config=experiment_config)
+    db_path = root / "data" / "store" / "manifest.duckdb"
     store_dir = root / "data" / "store"
     gen_dir = root / "paper" / "generated"
     tables_dir = gen_dir / "tables"
@@ -822,13 +825,8 @@ def run_p6(experiment_config: Path | None = None) -> P6Result:
 
     db = ManifestDB(db_path)
     try:
-        for req_gate in ("G4", "G5"):
-            if not db.gate_passed(req_gate):
-                return P6Result(
-                    passed=False,
-                    metrics={},
-                    failures=[f"Prerequisite Gate {req_gate} has not passed yet."],
-                )
+        db.require_gate("G4")
+        db.require_gate("G5")
 
         # Load eval_trials metadata & corpus stats
         trials_df = db.conn.execute(
