@@ -3,16 +3,16 @@
 \footnotesize
 \caption{Methodological sensitivity audit (QC filtering, FP16/FP32, LOSO, and framing).}
 \label{tab:tab19_confounder_sensitivity}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llrll}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lrrrr}
 \toprule
-\textbf{Detector} & \textbf{QC\_Delta\_EER\_pp} & \textbf{FP16\_vs\_FP32\_MaxDiff} & \textbf{LOSO\_Range\_pp} & \textbf{Framing\_Delta\_pp} \\
+\textbf{Detector} & \textbf{QC\_C0\_Delta\_EER\_pp} & \textbf{FP16\_vs\_FP32\_MaxDiff} & \textbf{LOSO\_C4b\_Range\_pp} & \textbf{Framing\_Center\_minus\_3Crop\_pp} \\
 \midrule
-AASIST & -- & -- & -- & -- \\
-RawNet2 & -- & -- & -- & -- \\
-SSL-AASIST (XLS-R) & -- & -- & -- & -- \\
-WavLM-Forensic & -- & -- & -- & -- \\
+AASIST & -1.971 & -- & 1.032 & 7.151 \\
+RawNet2 & -0.753 & -- & 2.258 & 2.019 \\
+SSL-AASIST (XLS-R) & -3.276 & 0.0159 & 1.981 & 6.656 \\
+WavLM-Forensic & -1.44 & 0.1262 & 1.25 & 3.049 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
+\end{adjustbox}
 \end{table}

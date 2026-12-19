@@ -3,7 +3,7 @@
 \footnotesize
 \caption{D2 confirmatory cohort performance across all 28 detector x condition cells (D1-frozen calibration).}
 \label{tab:tab07_d2_metrics}
-\resizebox{\textwidth}{!}{%
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{llrrrrrrr}
 \toprule
 \textbf{Condition} & \textbf{Detector} & \textbf{EER\_pct} & \textbf{minDCF} & \textbf{actDCF\_CleanLock} & \textbf{actDCF\_MultiCh} & \textbf{Cllr\_bits} & \textbf{minCllr\_bits} & \textbf{ROC\_AUC} \\
@@ -37,6 +37,6 @@ C4b\_wild05\_opus32 & RawNet2 & 22.492 & 0.5024 & 1.6556 & 1.6883 & 0.9669 & 0.6
 C4b\_wild05\_opus32 & SSL-AASIST (XLS-R) & 41.536 & 0.9994 & 1 & 1.0323 & 0.9999 & 0.9724 & 0.5951 \\
 C4b\_wild05\_opus32 & WavLM-Forensic & 43.051 & 0.937 & 0.9411 & 0.955 & 0.9854 & 0.9558 & 0.5894 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
+\end{adjustbox}
 \end{table}

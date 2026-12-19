@@ -1,13 +1,20 @@
-\begin{table}[htbp]
-\centering
-\footnotesize
-\caption{Scoped rights and redistribution matrix persisted in DuckDB.}
-\label{tab:tab02_rights_matrix}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llll}
+\begingroup\scriptsize
+\begin{longtable}{llll}
+\caption{Scoped rights and redistribution matrix persisted in DuckDB.}\label{tab:tab02_rights_matrix}\\
 \toprule
 \textbf{asset\_scope} & \textbf{right\_type} & \textbf{status} & \textbf{license\_id} \\
 \midrule
+\endfirsthead
+\caption[]{Scoped rights and redistribution matrix persisted in DuckDB. (continued)}\\
+\toprule
+\textbf{asset\_scope} & \textbf{right\_type} & \textbf{status} & \textbf{license\_id} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r}{\textit{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
 cohort:D0:bg\_demand & analysis & AUTHORIZED & CC-BY-SA-3.0 \\
 cohort:D0:bg\_demand & redistribution & RESTRICTED & CC-BY-SA-3.0 \\
 cohort:D0:bg\_demand & transformation & AUTHORIZED & CC-BY-SA-3.0 \\
@@ -77,7 +84,5 @@ cohort:D4:mlaad & analysis & AUTHORIZED & CC-BY-NC-4.0 \\
 cohort:D4:mlaad & embedding & AUTHORIZED & CC-BY-NC-4.0 \\
 cohort:D4:mlaad & redistribution & PROHIBITED & CC-BY-NC-4.0 \\
 cohort:D4:mlaad & transformation & AUTHORIZED & CC-BY-NC-4.0 \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
+\end{longtable}
+\endgroup

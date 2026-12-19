@@ -117,28 +117,30 @@ def generate_all_figures(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]
     gen = _load_json(paths.v2_root / "p18" / "generalization_matrix.json")
 
     # Fig 01: Architecture & Gated Pipeline Schematic
-    fig, ax = plt.subplots(figsize=(9.0, 3.6))
+    fig, ax = plt.subplots(figsize=(10.6, 3.8))
+    ax.set_xlim(0.0, 1.0)
+    ax.set_ylim(0.0, 1.0)
     ax.axis("off")
     boxes = [
-        (0.02, 0.55, 0.17, 0.34, "Phase 1: D0 Audit\nP8–P13 (G8–G13)\n528 masters | 14,784 scores\nExploratory + Power"),
-        (0.22, 0.55, 0.19, 0.34, "Phase 2: Prereg & Prod\nP14–P15 (G14–G15)\nD1 (12 spk) + D2 (48 spk)\n2,994 masters | 83,832 scores"),
-        (0.44, 0.55, 0.17, 0.34, "Phase 2: Confirm\nP16 (G16)\nD1-Frozen Calibration\nD2 Unlocked (B=10,000)"),
-        (0.64, 0.55, 0.16, 0.34, "Phase 3: External\nP17 D3 (Supertonic-3)\nP18 D4 (MLAAD-tiny)\nCross-Cohort Matrix"),
-        (0.83, 0.55, 0.15, 0.34, "Finalization\nP19 R1–R4 CPU\nP20 Reports + Tiers\nOpen / Repro / Restr."),
+        (0.01, 0.48, 0.175, 0.38, "Phase 1: D0 Audit\nP8–P13 (G8–G13)\n528 masters\n14,784 scores"),
+        (0.21, 0.48, 0.185, 0.38, "Phase 2: Prereg & Prod\nP14–P15 (G14–G15)\nD1 (12) + D2 (48) spk\n83,832 scores"),
+        (0.42, 0.48, 0.175, 0.38, "Phase 2: Confirm\nP16 (G16)\nD1-Frozen Calib.\nD2 Unlocked (10k)"),
+        (0.62, 0.48, 0.175, 0.38, "Phase 3: External\nP17 D3 Supertonic-3\nP18 D4 MLAAD-tiny\nGen. Matrix"),
+        (0.82, 0.48, 0.17, 0.38, "Finalization\nP19 R1–R4 CPU\nP20 Reports/Tiers\nOpen/Repro/Restr."),
     ]
     for x, y, w, h, txt in boxes:
-        rect = plt.Rectangle((x, y), w, h, facecolor="#F0F4F8", edgecolor="#1F2937", linewidth=1.2)
+        rect = plt.Rectangle((x, y), w, h, facecolor="#F0F4F8", edgecolor="#1F2937", linewidth=1.1)
         ax.add_patch(rect)
-        ax.text(x + w / 2, y + h / 2, txt, ha="center", va="center", fontsize=7.5)
-    for x1, x2 in [(0.19, 0.22), (0.41, 0.44), (0.61, 0.64), (0.80, 0.83)]:
-        ax.annotate("", xy=(x2, 0.72), xytext=(x1, 0.72), arrowprops={"arrowstyle": "->", "lw": 1.3, "color": "#1F2937"})
+        ax.text(x + w / 2, y + h / 2, txt, ha="center", va="center", fontsize=7.0)
+    for x1, x2 in [(0.185, 0.21), (0.395, 0.42), (0.595, 0.62), (0.795, 0.82)]:
+        ax.annotate("", xy=(x2, 0.67), xytext=(x1, 0.67), arrowprops={"arrowstyle": "->", "lw": 1.2, "color": "#1F2937"})
     ax.text(
         0.5,
-        0.22,
+        0.18,
         "Hard Guards: Single GPU Lock (GTX 1650 4 GiB) | Active Budget <= 336 h | D0 Immutable | Rights-First Scenario B | Common-Offset 7-Channel DSP",
         ha="center",
         va="center",
-        fontsize=8,
+        fontsize=7.6,
         bbox={"boxstyle": "round,pad=0.4", "facecolor": "#FFFBEB", "edgecolor": "#B45309"},
     )
     ax.set_title("TRACE-Spoof 2.0 — Gated Scientific Pipeline & Blinding Architecture (P8–P20)")
@@ -235,52 +237,58 @@ def generate_all_figures(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]
     _save_fig(fig, figs_dir, "fig06_d2_mindcf_channels", "D2 confirmatory minDCF across 7 symmetric common-offset channels", ["data/v2/p16/d2_p16_confirmation.json"], manifest)
 
     # Fig 07: H1 Diffusion Steps (8 -> 32 on C0) Forest Plot
-    h1_tests = [t for t in p16.get("primary_tests_holm", []) if t.get("family") == "H1" and "EER" in str(t.get("test_name", ""))]
-    fig, ax = plt.subplots(figsize=(7.2, 3.6))
+    h1_tests = [t for t in p16.get("primary_tests_holm", []) if t.get("family") == "H1" and "_eer_" in str(t.get("test_name", "")).lower()]
+    fig, ax = plt.subplots(figsize=(7.6, 3.7))
     ax.axvspan(-3.0, 3.0, color="#E5E7EB", alpha=0.65, label="Equivalence Zone (±3.0 pp)")
     ax.axvline(0.0, color="#1F2937", linestyle="--", linewidth=1.0)
     y_pos = np.arange(len(h1_tests))
+    max_x = 4.0
     for idx, t in enumerate(h1_tests):
         est = float(t["estimate"])
         lo = float(t["ci_95_low"])
         hi = float(t["ci_95_high"])
-        ax.errorbar(est, idx, xerr=[[est - lo], [hi - est]], fmt="o", color="#0072B2", capsize=4, linewidth=1.8)
-        ax.text(hi + 0.3, idx, f"{est:+.2f} pp ({t['verdict']})", va="center", fontsize=7.5)
+        max_x = max(max_x, hi + 5.5)
+        ax.errorbar(est, idx, xerr=[[max(0.0, est - lo)], [max(0.0, hi - est)]], fmt="o", color="#0072B2", capsize=4, linewidth=1.8)
+        ax.text(hi + 0.35, idx, f"{est:+.2f} pp ({t['verdict']})", va="center", fontsize=7.5)
+    ax.set_xlim(-4.0, max_x)
     ax.set_yticks(y_pos)
-    ax.set_yticklabels([str(t["test_name"]).replace("H1_steps_8_to_32_EER_", "") for t in h1_tests])
+    ax.set_yticklabels([str(t["test_name"]).replace("H1_C0_S32_minus_S08_eer_", "") for t in h1_tests])
     ax.set_xlabel("Δ EER (Steps 32 − Steps 8, pp) with 95% Hierarchical Bootstrap CI")
     ax.set_title("H1 Confirmatory Verdict on D2 (C0 Clean, B=10,000, Holm-Adjusted)")
     ax.legend(frameon=False, loc="lower right")
     _save_fig(fig, figs_dir, "fig07_h1_diffusion_steps", "H1 confirmatory diffusion-step effect (8 vs 32 steps) on D2 C0", ["data/v2/p16/d2_p16_confirmation.json"], manifest)
 
-    # Fig 08: H2 Historical D0 Exploratory (Designed vs Cloned)
+    # Fig 08: H2 Historical D0 Exploratory (Designed vs Cloned Median LLR on C0)
     h2_dist = p11.get("h2_distributions", {})
-    fig, ax = plt.subplots(figsize=(7.2, 3.8))
-    dets_h2 = [d for d in DETECTOR_ORDER if d in h2_dist]
-    if dets_h2:
-        xh = np.arange(len(dets_h2))
-        des = [float(h2_dist[d].get("designed_eer_pct", h2_dist[d].get("designed_mean", 0.0))) for d in dets_h2]
-        cln = [float(h2_dist[d].get("cloned_eer_pct", h2_dist[d].get("cloned_mean", 0.0))) for d in dets_h2]
-        ax.bar(xh - 0.18, des, width=0.35, label="Designed (Phantom)", color="#0072B2")
-        ax.bar(xh + 0.18, cln, width=0.35, label="Cloned (D0 Restricted)", color="#D55E00", hatch="//")
-        ax.set_xticks(xh)
-        ax.set_xticklabels([DETECTOR_LABELS[d] for d in dets_h2])
-    ax.set_ylabel("D0 Exploratory Value")
+    fig, ax = plt.subplots(figsize=(7.4, 3.8))
+    xh = np.arange(len(DETECTOR_ORDER))
+    des_med = [float(h2_dist.get(f"{d}__C0_clean_wav", {}).get("dsn_q10_q50_q90", [0, 0, 0])[1]) for d in DETECTOR_ORDER]
+    cln_med = [float(h2_dist.get(f"{d}__C0_clean_wav", {}).get("cln_q10_q50_q90", [0, 0, 0])[1]) for d in DETECTOR_ORDER]
+    ax.bar(xh - 0.18, des_med, width=0.35, label="Designed (Phantom, D0)", color="#0072B2")
+    ax.bar(xh + 0.18, cln_med, width=0.35, label="Cloned (D0 Restricted)", color="#D55E00", hatch="//")
+    ax.axhline(0.0, color="#1F2937", linewidth=0.8)
+    ax.set_xticks(xh)
+    ax.set_xticklabels([DETECTOR_LABELS[d] for d in DETECTOR_ORDER])
+    ax.set_ylabel("Median Raw LLR Score on D0 C0")
     ax.set_title("H2 Historical D0 Exploratory Comparison (Delimited to D0 in Scenario B)")
     ax.legend(frameon=False)
     _save_fig(fig, figs_dir, "fig08_h2_d0_origin", "H2 historical D0 exploratory designed vs cloned comparison", ["data/v2/p11/d0_p11_statistics.json"], manifest)
 
     # Fig 09: H3 Channel Interaction (C4b - C2 - C3b + C0) on D2
-    h3_eer = [t for t in p16.get("primary_tests_holm", []) if t.get("family") == "H3" and "EER" in str(t.get("test_name", ""))]
-    fig, ax = plt.subplots(figsize=(7.4, 3.8))
+    h3_eer = [t for t in p16.get("primary_tests_holm", []) if t.get("family") == "H3" and "_eer_" in str(t.get("test_name", "")).lower()]
+    fig, ax = plt.subplots(figsize=(7.8, 3.8))
     ax.axvline(0.0, color="#1F2937", linestyle="--", linewidth=1.0)
+    min_x, max_x = -27.0, 12.0
     for idx, t in enumerate(h3_eer):
         est, lo, hi = float(t["estimate"]), float(t["ci_95_low"]), float(t["ci_95_high"])
+        min_x = min(min_x, lo - 2.0)
+        max_x = max(max_x, hi + 8.5)
         col = "#D55E00" if est > 0 else "#009E73"
-        ax.errorbar(est, idx, xerr=[[est - lo], [hi - est]], fmt="s", color=col, capsize=4, linewidth=1.8)
-        ax.text(hi + 0.5, idx, f"{est:+.2f} pp ({t['verdict']})", va="center", fontsize=7.5)
+        ax.errorbar(est, idx, xerr=[[max(0.0, est - lo)], [max(0.0, hi - est)]], fmt="s", color=col, capsize=4, linewidth=1.8)
+        ax.text(hi + 0.6, idx, f"{est:+.2f} pp ({t['verdict']})", va="center", fontsize=7.5)
+    ax.set_xlim(min_x, max_x)
     ax.set_yticks(np.arange(len(h3_eer)))
-    ax.set_yticklabels([str(t["test_name"]).replace("H3_interaction_EER_", "") for t in h3_eer])
+    ax.set_yticklabels([str(t["test_name"]).replace("H3_5dB_interaction_eer_", "") for t in h3_eer])
     ax.set_xlabel("Interaction ΔEER = C4b − C2 − C3b + C0 (pp, 95% CI)")
     ax.set_title("H3 Noise × Opus Interaction on D2 (Positive = Super-Additive, Negative = Saturation)")
     _save_fig(fig, figs_dir, "fig09_h3_channel_interactions", "H3 noise x Opus interaction forest plot on D2", ["data/v2/p16/d2_p16_confirmation.json"], manifest)
@@ -373,58 +381,75 @@ def generate_all_figures(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]
 
     # Fig 14: RQ7 Spectral Occlusion (D0 P11)
     rq7 = p11.get("rq7_spectral_occlusion", {})
-    fig, ax = plt.subplots(figsize=(7.2, 3.8))
-    plotted = False
-    if isinstance(rq7, dict):
-        for det_k, vals in rq7.items():
-            if isinstance(vals, dict):
-                num_items = [(k, float(v)) for k, v in vals.items() if isinstance(v, (int, float))]
-                if num_items:
-                    xs = np.arange(len(num_items))
-                    st = DETECTOR_STYLE.get(det_k, {"color": "#0072B2", "marker": "o", "linestyle": "-"})
-                    ax.plot(xs, [v for _, v in num_items], label=DETECTOR_LABELS.get(det_k, det_k), color=st["color"], marker=st["marker"], linestyle=st["linestyle"])
-                    ax.set_xticks(xs)
-                    ax.set_xticklabels([k for k, _ in num_items], rotation=25, ha="right")
-                    plotted = True
-    if not plotted:
-        ax.text(0.5, 0.5, "RQ7 spectral occlusion summary persisted in d0_p11_statistics.json", ha="center", va="center", transform=ax.transAxes)
-    ax.set_ylabel("Delta Score / Sensitivity")
-    ax.set_title("RQ7 Spectral Band Occlusion Sensitivity Profile (D0 Forensics)")
-    if plotted:
-        ax.legend(frameon=False)
+    bands_order = ("B1_0_1k", "B2_1_2k", "B3_2_4k", "B4_4_8k")
+    band_labels = ("B1 (0–1 kHz)", "B2 (1–2 kHz)", "B3 (2–4 kHz)", "B4 (4–8 kHz)")
+    fig, ax = plt.subplots(figsize=(7.4, 3.9))
+    xs = np.arange(len(bands_order))
+    for det_k in DETECTOR_ORDER:
+        bdict = rq7.get(det_k, {})
+        ys = [float(bdict.get(b, {}).get("mean_abs_delta_llr", np.nan)) for b in bands_order]
+        st = DETECTOR_STYLE[det_k]
+        ax.plot(xs, ys, label=DETECTOR_LABELS[det_k], color=st["color"], marker=st["marker"], linestyle=st["linestyle"], linewidth=1.8)
+    ax.set_xticks(xs)
+    ax.set_xticklabels(band_labels)
+    ax.set_ylabel("Mean |Δ LLR| Upon Band Occlusion")
+    ax.set_title("RQ7 Spectral Band Occlusion Sensitivity Profile (D0 Forensics, N=700)")
+    ax.legend(frameon=False, ncol=2)
     _save_fig(fig, figs_dir, "fig14_rq7_spectral_occlusion", "RQ7 spectral occlusion sensitivity profile on D0", ["data/v2/p11/d0_p11_statistics.json"], manifest)
 
     # Fig 15: RQ6 ECAPA-TDNN Identity Manifold (D0 P11)
-    rq6 = p11.get("rq6_ecapa_manifold", {})
-    fig, ax = plt.subplots(figsize=(7.0, 3.6))
-    kv = [(k, float(v)) for k, v in (rq6.items() if isinstance(rq6, dict) else []) if isinstance(v, (int, float))]
-    if kv:
-        ax.barh(np.arange(len(kv)), [v for _, v in kv], color="#0072B2", edgecolor="#1F2937")
-        ax.set_yticks(np.arange(len(kv)))
-        ax.set_yticklabels([k for k, _ in kv])
-        ax.set_xlabel("Cosine Similarity / Metric Value")
-    else:
-        ax.text(0.5, 0.5, "RQ6 ECAPA-TDNN metrics persisted in d0_p11_statistics.json", ha="center", va="center", transform=ax.transAxes)
+    rq6 = p11.get("rq6_ecapa_manifold", {}).get("baseline_manifold_metrics", {})
+    fig, ax = plt.subplots(figsize=(7.4, 3.8))
+    tight = rq6.get("intra_speaker_tightness_cosine", {})
+    fidel = rq6.get("cloning_fidelity_cosine", {})
+    kv = [
+        ("Intra-Speaker: Bonafide", float(tight.get("bonafide", 0.0))),
+        ("Intra-Speaker: Cloned", float(tight.get("cloned", 0.0))),
+        ("Intra-Speaker: Designed (Phantom)", float(tight.get("designed", 0.0))),
+        ("Cloning Fidelity (Steps 8)", float(fidel.get("steps_08", 0.0))),
+        ("Cloning Fidelity (Steps 16)", float(fidel.get("steps_16", 0.0))),
+        ("Cloning Fidelity (Steps 32)", float(fidel.get("steps_32", 0.0))),
+        ("Phantom Nearest-Human Dist.", float(rq6.get("phantom_nearest_human_cosine_dist_mean", 0.0))),
+    ]
+    ys_bar = np.arange(len(kv))
+    ax.barh(ys_bar, [v for _, v in kv], color="#0072B2", edgecolor="#1F2937")
+    for yi, (_, val) in enumerate(kv):
+        ax.text(val + 0.015, yi, f"{val:.3f}", va="center", fontsize=8)
+    ax.set_xlim(0.0, 1.02)
+    ax.set_yticks(ys_bar)
+    ax.set_yticklabels([k for k, _ in kv])
+    ax.set_xlabel("Cosine Similarity / Distance (192-d ECAPA-TDNN, N=3,500)")
     ax.set_title("RQ6 ECAPA-TDNN Speaker Identity Manifold Summary (D0)")
     _save_fig(fig, figs_dir, "fig15_rq6_identity_ecapa", "RQ6 ECAPA-TDNN identity manifold summary on D0", ["data/v2/p11/d0_p11_statistics.json"], manifest)
 
     # Fig 16: P13 Power Curves (Finalists)
     fins = p13.get("finalists_5000", [])
-    fig, ax = plt.subplots(figsize=(7.2, 3.8))
+    fig, ax = plt.subplots(figsize=(7.6, 4.0))
     if fins:
-        hrs = [float(f.get("cost", {}).get("total_active_hours", 0.0)) for f in fins]
+        hrs = [float(f.get("cost", {}).get("est_total_phase2_h", 0.0)) for f in fins]
         pwr = [float(f.get("min_primary_power_refined", 0.0)) * 100.0 for f in fins]
         scn = [str(f.get("scenario", "?")) for f in fins]
-        for h_i, p_i, s_i, f_i in zip(hrs, pwr, scn, fins, strict=True):
-            col = "#0072B2" if "B" in s_i else "#D55E00"
-            mk = "s" if "B" in s_i else "o"
-            ax.scatter(h_i, p_i, color=col, marker=mk, s=65)
-            ax.annotate(f"{s_i} (N2={f_i.get('n_d2_speakers')})", (h_i, p_i), textcoords="offset points", xytext=(5, 4), fontsize=7.5)
+        offsets_y = [6, -12, 6, 6, -12, 6]
+        for idx_f, (h_i, p_i, s_i, f_i) in enumerate(zip(hrs, pwr, scn, fins, strict=True)):
+            col = "#0072B2" if s_i.startswith("B") else "#D55E00"
+            mk = "s" if s_i.startswith("B") else "o"
+            lbl = "Scenario B (no clones)" if s_i.startswith("B") else "Scenario A (with clones)"
+            ax.scatter(h_i, p_i, color=col, marker=mk, s=65, label=lbl)
+            ax.annotate(
+                f"{s_i[:1]}: N2={f_i.get('n_d2_speakers')}, P={f_i.get('prompts_per_speaker')}",
+                (h_i, p_i),
+                textcoords="offset points",
+                xytext=(6, offsets_y[idx_f % len(offsets_y)]),
+                fontsize=7.5,
+            )
     ax.axhline(80.0, color="#009E73", linestyle="--", linewidth=1.1, label="80% Target Power")
-    ax.set_xlabel("Estimated Active Compute Cost (hours)")
+    ax.set_ylim(78.0, 102.5)
+    ax.set_xlabel("Estimated Phase 2 Active Compute Cost (hours)")
     ax.set_ylabel("Minimum Primary Hypothesis Power (%)")
     ax.set_title("P13 Hierarchical Power vs Compute Cost (5,000 Monte Carlo Sims)")
-    ax.legend(frameon=False)
+    handles, labels = ax.get_legend_handles_labels()
+    uniq = dict(zip(labels, handles, strict=True))
+    ax.legend(uniq.values(), uniq.keys(), frameon=False, loc="lower right")
     _save_fig(fig, figs_dir, "fig16_p13_power_curves", "P13 hierarchical power vs active compute hours for design finalists", ["data/v2/p13/p13_power_simulations.json"], manifest)
 
     # Fig 17: Cross-Cohort Generalization (D0, D2, D3, D4 on C4b)

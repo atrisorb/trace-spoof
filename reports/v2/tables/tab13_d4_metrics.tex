@@ -3,7 +3,7 @@
 \footnotesize
 \caption{D4 external corpus (MLAAD-tiny + disjoint MLS EN) performance with D1-frozen calibration.}
 \label{tab:tab13_d4_metrics}
-\resizebox{\textwidth}{!}{%
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{llrrrrrr}
 \toprule
 \textbf{Condition} & \textbf{Detector} & \textbf{EER\_pct} & \textbf{minDCF} & \textbf{actDCF\_CleanLock} & \textbf{actDCF\_MultiCh} & \textbf{Cllr\_bits} & \textbf{ROC\_AUC} \\
@@ -29,6 +29,6 @@ C4b\_wild05\_opus32 & RawNet2 & 37.108 & 0.8091 & 1.7565 & 1.7714 & 1.0081 & 0.6
 C4b\_wild05\_opus32 & SSL-AASIST (XLS-R) & 42.339 & 0.9505 & 1 & 0.9857 & 0.9939 & 0.5759 \\
 C4b\_wild05\_opus32 & WavLM-Forensic & 33.734 & 0.8256 & 0.934 & 0.9314 & 0.9747 & 0.7134 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
+\end{adjustbox}
 \end{table}

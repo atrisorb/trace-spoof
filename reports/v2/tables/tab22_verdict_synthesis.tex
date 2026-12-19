@@ -1,21 +1,19 @@
 \begin{table}[htbp]
 \centering
-\footnotesize
+\scriptsize
 \caption{Cross-cohort hypothesis and research question verdict synthesis (D0--D4).}
 \label{tab:tab22_verdict_synthesis}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lllll}
+\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
 \toprule
-\textbf{Hypothesis\_or\_RQ} & \textbf{D0\_Exploratory} & \textbf{D2\_Confirmatory} & \textbf{D3\_CrossGenerator} & \textbf{D4\_External} \\
+\textbf{Hypothesis / RQ} & \textbf{D0 (Exploratory)} & \textbf{D2 (Confirmatory)} & \textbf{D3 (Supertonic-3)} & \textbf{D4 (MLAAD-tiny)} \\
 \midrule
-H1\_diffusion\_steps & EXPLORATORY (SSL +5..+9 pp EER 8->32; raw flat) & CONFIRMED for SSL (ssl\_aasist\_xlsr +8.91 pp, wavlm\_forensic +6.21 pp, p\_adj=0.0018); EQUIV & NOT\_APPLICABLE (Supertonic-3 fixed official steps=8; steps not equated across architecture & NOT\_APPLICABLE (multi-generator external corpus MLAAD v8) \\
-H2\_designed\_vs\_cloned & EXPLORATORY (historical usable D0 Restricted cohort) & DELIMITED\_TO\_HISTORICAL\_D0 (Scenario B: zero new clones without EXPLICIT\_CONSENT) & NOT\_APPLICABLE (preset-only Supertonic-3) & NOT\_APPLICABLE (external heterogeneous MLAAD v8) \\
-H3\_superadditive\_channel\_interaction & EXPLORATORY & MIXED: CONFIRMED super-additive for aasist EER (+2.93 pp, p\_adj=0.0209) \& ssl\_aasist\_xlsr  & EVALUATED (descriptive channel degradation in d3\_cell\_metrics) & EVALUATED (descriptive channel degradation in d4\_cell\_metrics) \\
-H4\_detector\_robustness\_C3b\_C4b & EXPLORATORY (wavlm\_forensic favored on D0) & CONTRARY: rawnet2 outperforms wavlm\_forensic by -20.27 pp (C3b) and -20.56 pp (C4b) in EER & GENERALIZATION\_CHECK (see cohort\_eer\_matrix D3) & GENERALIZATION\_CHECK (see cohort\_eer\_matrix D4) \\
-RQ5\_calibration\_and\_threshold\_lock & N/A & D1-frozen calibration reveals severe codec-induced actDCF inflation for rawnet2 (1.66-1.77 & Evaluated with D1-frozen calibration without recalibration & Evaluated with D1-frozen calibration without recalibration \\
-RQ9\_defensive\_fusion\_C4b & N/A & \{'d2\_c4b\_fusion\_act\_dcf': 1.5618, 'd2\_c4b\_fusion\_eer\_pct': 25.174, 'd2\_c4b\_fusion\_min\_dcf' & \{'d3\_c4b\_fusion\_act\_dcf': 1.5987, 'd3\_c4b\_fusion\_eer\_pct': 39.207, 'd3\_c4b\_fusion\_min\_dcf' & \{'d4\_c4b\_fusion\_act\_dcf': 1.5254, 'd4\_c4b\_fusion\_eer\_pct': 38.431, 'd4\_c4b\_fusion\_min\_dcf' \\
-R1\_CPU\_Reproducibility & Verified (28 cells) & Verified (28 cells) & Verified (28 cells) & Verified (20 cells) \\
+H1 diffusion steps & EXPLORATORY (SSL +5..+9 pp EER 8->32; raw flat) & CONFIRMED for SSL (ssl\_aasist\_xlsr +8.91 pp, wavlm\_forensic +6.21 pp, p\_adj=0.0018); EQUIVALENT for rawnet2 (+0.37 pp); INCONCLUSIVE for aasist (+1.18 pp) & NOT\_APPLICABLE (Supertonic-3 fixed official steps=8; steps not equated across architectures) & NOT\_APPLICABLE (multi-generator external corpus MLAAD v8) \\
+H2 designed vs cloned & EXPLORATORY (historical usable D0 Restricted cohort) & DELIMITED\_TO\_HISTORICAL\_D0 (Scenario B: zero new clones without EXPLICIT\_CONSENT) & NOT\_APPLICABLE (preset-only Supertonic-3) & NOT\_APPLICABLE (external heterogeneous MLAAD v8) \\
+H3 superadditive channel interaction & EXPLORATORY & MIXED: CONFIRMED super-additive for aasist EER (+2.93 pp, p\_adj=0.0209) \& ssl\_aasist\_xlsr minDCF (+0.089, p\_adj=0.0018); SUB-ADDITIVE saturation for rawnet2 (-21.24 pp, p\_adj=0.0018); INCONCLUSIVE for wavlm\_forensic & EVALUATED (descriptive channel degradation in d3\_cell\_metrics) & EVALUATED (descriptive channel degradation in d4\_cell\_metrics) \\
+H4 detector robustness C3b C4b & EXPLORATORY (wavlm\_forensic favored on D0) & CONTRARY: rawnet2 outperforms wavlm\_forensic by -20.27 pp (C3b) and -20.56 pp (C4b) in EER (p\_adj=0.0018), with severe Opus calibration drift (actDCF 1.66-1.69) & GENERALIZATION\_CHECK (see cohort\_eer\_matrix D3) & GENERALIZATION\_CHECK (see cohort\_eer\_matrix D4) \\
+RQ5 calibration and threshold lock & N/A & D1-frozen calibration reveals severe codec-induced actDCF inflation for rawnet2 (1.66-1.77 under Opus) vs moderate drift for SSL & Evaluated with D1-frozen calibration without recalibration & Evaluated with D1-frozen calibration without recalibration \\
+RQ9 defensive fusion C4b & N/A & EER 25.17\%, actDCF 1.56 & EER 39.21\%, actDCF 1.60 & EER 38.43\%, actDCF 1.53 \\
+R1 CPU Reproducibility & Verified (28 cells) & Verified (28 cells) & Verified (28 cells) & Verified (20 cells) \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabularx}
 \end{table}

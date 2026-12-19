@@ -119,7 +119,8 @@ def _build_en_report_tex(ctx: dict[str, Any]) -> str:
 
     return rf"""\documentclass[11pt,a4paper]{{article}}
 \usepackage[margin=2.2cm]{{geometry}}
-\usepackage{{booktabs,graphicx,hyperref,amsmath,amssymb,xcolor,longtable,float}}
+\usepackage{{booktabs,graphicx,hyperref,amsmath,amssymb,xcolor,longtable,tabularx,array,adjustbox,placeins,float}}
+\sloppy
 \hypersetup{{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black,citecolor=blue!60!black}}
 \title{{\textbf{{TRACE-Spoof 2.0: Preregistered Confirmatory, Cross-Generator, and External-Corpus Evaluation of Audio Deepfake Detectors Under Realistic Channel Degradations}}}}
 \author{{TRACE-Spoof 2.0 Research Program (Benchmark v2.0 / Toolkit v1.0.0 / Report v2.0)}}
@@ -382,7 +383,8 @@ def _build_it_synthesis_tex(ctx: dict[str, Any]) -> str:
     return rf"""\documentclass[11pt,a4paper]{{article}}
 \usepackage[margin=2.1cm]{{geometry}}
 \usepackage[italian]{{babel}}
-\usepackage{{booktabs,graphicx,hyperref,xcolor}}
+\usepackage{{booktabs,graphicx,hyperref,xcolor,longtable,tabularx,array,adjustbox,placeins}}
+\sloppy
 \hypersetup{{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black}}
 \title{{\textbf{{TRACE-Spoof 2.0 — Sintesi Esecutiva in Italiano}}\\ \large Livello di Completamento L4 + Predisposizione L5 (Benchmark v2.0 / Rapporto v2.0)}}
 \author{{Programma di Ricerca TRACE-Spoof 2.0}}
@@ -438,30 +440,31 @@ def _build_supplement_tex(ctx: dict[str, Any]) -> str:
         (22, "verdict_synthesis"),
     ])
 
-    figs_all = "\n".join(_fig_block(fid, title, width="0.82\\textwidth") for fid, title in [
-        ("fig01_architecture_pipeline", "Figure S1: TRACE-Spoof 2.0 gated architecture and blinding workflow."),
-        ("fig02_cohorts_overview", "Figure S2: Masters, trials, and detector scores across D0--D4."),
-        ("fig03_duration_distributions", "Figure S3: Master audio duration distributions."),
-        ("fig04_wer_qc_distributions", "Figure S4: Whisper ASR WER quality control distributions."),
-        ("fig05_d2_eer_channels", "Figure S5: D2 EER across 7 symmetric common-offset channels."),
-        ("fig06_d2_mindcf_channels", "Figure S6: D2 minDCF across 7 symmetric common-offset channels."),
-        ("fig07_h1_diffusion_steps", "Figure S7: H1 diffusion steps forest plot on D2 C0."),
-        ("fig08_h2_d0_origin", "Figure S8: H2 historical D0 exploratory designed vs. cloned."),
-        ("fig09_h3_channel_interactions", "Figure S9: H3 noise x Opus interaction forest plot on D2."),
-        ("fig10_language_d3_en_it", "Figure S10: D3 Supertonic-3 EN vs. IT EER breakdown."),
-        ("fig11_det_curves_d2_c4b", "Figure S11: D2 C4b DET curves across all four detectors."),
-        ("fig12_thresholds_d1_lock", "Figure S12: D1-frozen threshold calibration penalty across D2 channels."),
-        ("fig13_calibration_cllr", "Figure S13: Cllr vs. minCllr calibration cost on D2 and D3 C4b."),
-        ("fig14_rq7_spectral_occlusion", "Figure S14: RQ7 spectral occlusion sensitivity profile (D0)."),
-        ("fig15_rq6_identity_ecapa", "Figure S15: RQ6 ECAPA-TDNN identity manifold (D0)."),
-        ("fig16_p13_power_curves", "Figure S16: P13 hierarchical power simulation finalists."),
-        ("fig17_cross_cohort_generalization", "Figure S17: Cross-cohort C4b EER generalization (D0--D4)."),
-        ("fig18_verdict_synthesis", "Figure S18: Unified degradation vs. calibration drift synthesis."),
-    ])
+    figs_all = "\n".join(_fig_block(fid, title, width="0.82\\textwidth") + ("\n\\FloatBarrier\n" if i % 2 == 1 else "") for i, (fid, title) in enumerate([
+        ("fig01_architecture_pipeline", "TRACE-Spoof 2.0 gated architecture and blinding workflow."),
+        ("fig02_cohorts_overview", "Masters, trials, and detector scores across D0--D4."),
+        ("fig03_duration_distributions", "Master audio duration distributions."),
+        ("fig04_wer_qc_distributions", "Whisper ASR WER quality control distributions."),
+        ("fig05_d2_eer_channels", "D2 EER across 7 symmetric common-offset channels."),
+        ("fig06_d2_mindcf_channels", "D2 minDCF across 7 symmetric common-offset channels."),
+        ("fig07_h1_diffusion_steps", "H1 diffusion steps forest plot on D2 C0."),
+        ("fig08_h2_d0_origin", "H2 historical D0 exploratory designed vs. cloned."),
+        ("fig09_h3_channel_interactions", "H3 noise x Opus interaction forest plot on D2."),
+        ("fig10_language_d3_en_it", "D3 Supertonic-3 EN vs. IT EER breakdown."),
+        ("fig11_det_curves_d2_c4b", "D2 C4b DET curves across all four detectors."),
+        ("fig12_thresholds_d1_lock", "D1-frozen threshold calibration penalty across D2 channels."),
+        ("fig13_calibration_cllr", "Cllr vs. minCllr calibration cost on D2 and D3 C4b."),
+        ("fig14_rq7_spectral_occlusion", "RQ7 spectral occlusion sensitivity profile (D0)."),
+        ("fig15_rq6_identity_ecapa", "RQ6 ECAPA-TDNN identity manifold (D0)."),
+        ("fig16_p13_power_curves", "P13 hierarchical power simulation finalists."),
+        ("fig17_cross_cohort_generalization", "Cross-cohort C4b EER generalization (D0--D4)."),
+        ("fig18_verdict_synthesis", "Unified degradation vs. calibration drift synthesis."),
+    ]))
 
     return rf"""\documentclass[10pt,a4paper]{{article}}
 \usepackage[margin=1.9cm]{{geometry}}
-\usepackage{{booktabs,graphicx,hyperref,amsmath,amssymb,xcolor,float}}
+\usepackage{{booktabs,graphicx,hyperref,amsmath,amssymb,xcolor,longtable,tabularx,array,adjustbox,placeins,float}}
+\sloppy
 \hypersetup{{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black}}
 \title{{\textbf{{TRACE-Spoof 2.0 — Technical Supplement}}\\ \large Complete Programmatic Tables (T01--T22), Figures (F01--F18), Protocol \& Audit Trail}}
 \author{{TRACE-Spoof 2.0 Research Program (Benchmark v2.0 / Toolkit v1.0.0)}}
@@ -473,7 +476,7 @@ def _build_supplement_tex(ctx: dict[str, Any]) -> str:
 \clearpage
 
 \section{{Preregistration Protocol Summary (Tag \texttt{{prereg-v2.0}})}}
-Before generating any \texttt{{D1}} or \texttt{{D2}} audio, Gate \texttt{{G14}} froze the complete confirmatory specification in \texttt{{docs/preregistration\_protocol\_v2.json}} (git tag \texttt{{prereg-v2.0}}):
+Before generating any \texttt{{D1}} or \texttt{{D2}} audio, Gate \texttt{{G14}} froze the complete confirmatory specification in \path{{docs/preregistration_protocol_v2.json}} (git tag \texttt{{prereg-v2.0}}):
 \begin{{itemize}}
 \item \textbf{{Scenario B}}: Zero new voice clones; 60 fresh MLS OpenSLR 94 speakers (30 EN 15F/15M, 30 IT 15F/15M), partitioned into \texttt{{D1}} ($N=12$, 144 prompts) and \texttt{{D2}} ($N=48$, 576 prompts) with standardized mean difference (SMD) balance verification.
 \item \textbf{{Calibration Lock}}: Polarity signs, clean-locked thresholds, multichannel Platt scaling $(a, b)$, and equal-weight fusion weights are fit exclusively on \texttt{{D1}} and locked in DuckDB \texttt{{calibration\_runs}}.
@@ -494,8 +497,8 @@ All 18 figures are rendered in vector PDF and 220-DPI PNG using colorblind-safe 
 \begin{{enumerate}}
 \item \textbf{{R1 (CPU-Only Score Reproduction)}}: Verified via \texttt{{uv run tracespoof research reproduce --from-scores}} across \texttt{{D0}}, \texttt{{D2}}, \texttt{{D3}}, and \texttt{{D4}} with zero GPU and zero VoiceStudio dependency.
 \item \textbf{{R2 (Inference Repeatability)}}: Supported via \texttt{{--with-inference}} on \texttt{{AUTHORIZED}} clean \texttt{{C0}} Phantom WAVs against stored \texttt{{v2\_scores.parquet}}.
-\item \textbf{{R3 (Numerical vs. Statistical Replication)}}: Machine-readable tolerances persisted in \texttt{{data/v2/p19/r3\_protocol\_tolerances.json}}.
-\item \textbf{{R4 (Discrepancy Reporting)}}: Template provided in \texttt{{docs/DISCREPANCY\_TEMPLATE.md}}. External data validation (\texttt{{D4}}) is strictly distinct from independent third-party code replication (\texttt{{NOT\_YET\_PERFORMED\_BY\_EXTERNAL\_REVIEWER}}).
+\item \textbf{{R3 (Numerical vs. Statistical Replication)}}: Machine-readable tolerances persisted in \path{{data/v2/p19/r3_protocol_tolerances.json}}.
+\item \textbf{{R4 (Discrepancy Reporting)}}: Template provided in \path{{docs/DISCREPANCY_TEMPLATE.md}}. External data validation (\texttt{{D4}}) is strictly distinct from independent third-party code replication (status: \textit{{not yet performed by external reviewer}}).
 \end{{enumerate}}
 
 \end{{document}}

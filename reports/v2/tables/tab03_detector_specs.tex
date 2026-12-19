@@ -3,7 +3,7 @@
 \footnotesize
 \caption{Evaluated anti-spoofing detectors, hardware precision, D1 polarity, and D4 independence.}
 \label{tab:tab03_detector_specs}
-\resizebox{\textwidth}{!}{%
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lllrrll}
 \toprule
 \textbf{Detector} & \textbf{Architecture} & \textbf{Precision} & \textbf{GTX1650\_Batch} & \textbf{D1\_Polarity\_Sign} & \textbf{Training\_Base} & \textbf{D4\_Overlap\_Status} \\
@@ -13,6 +13,6 @@ RawNet2 & Raw waveform SincNet-GRU & FP32 & 8 & -1 & ASVspoof 2019 LA & PLAUSIBL
 SSL-AASIST (XLS-R) & XLS-R 300M + AASIST & FP16 & 8 & 1 & ASVspoof 2019 LA + SSL pretrain & PLAUSIBLE\_INDEPENDENT \\
 WavLM-Forensic & WavLM-Large + Forensic Head & FP16 & 12 & -1 & Multi-corpus + SSL pretrain & PLAUSIBLE\_INDEPENDENT \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
+\end{adjustbox}
 \end{table}

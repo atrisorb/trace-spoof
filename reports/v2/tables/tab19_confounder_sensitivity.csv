@@ -1,5 +1,5 @@
-Detector,QC_Delta_EER_pp,FP16_vs_FP32_MaxDiff,LOSO_Range_pp,Framing_Delta_pp
-AASIST,,,,
-RawNet2,,,,
-SSL-AASIST (XLS-R),,,,
-WavLM-Forensic,,,,
+Detector,QC_C0_Delta_EER_pp,FP16_vs_FP32_MaxDiff,LOSO_C4b_Range_pp,Framing_Center_minus_3Crop_pp
+AASIST,-1.971,,1.032,7.151
+RawNet2,-0.753,,2.258,2.019
+SSL-AASIST (XLS-R),-3.276,0.0159,1.981,6.656
+WavLM-Forensic,-1.44,0.12618,1.25,3.049

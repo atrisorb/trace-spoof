@@ -206,7 +206,7 @@
       "cols": 3,
       "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab17_rq6_ecapa_and_rq7_spectral.csv",
       "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab17_rq6_ecapa_and_rq7_spectral.parquet",
-      "rows": 2,
+      "rows": 23,
       "source_files": [
         "data/v2/p11/d0_p11_statistics.json"
       ],
@@ -254,11 +254,11 @@
       "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab20_power_design_finalists.tex"
     },
     {
-      "caption": "Pipeline gate ledger and cumulative active compute budget (cap 336.0 h).",
+      "caption": "Pipeline gate ledger (G8--G19) and cumulative active compute budget (cap 336.0 h).",
       "cols": 6,
       "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab21_compute_budget_and_gates.csv",
       "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab21_compute_budget_and_gates.parquet",
-      "rows": 13,
+      "rows": 12,
       "source_files": [
         "data/v2/research.duckdb"
       ],

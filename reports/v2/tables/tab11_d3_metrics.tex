@@ -3,7 +3,7 @@
 \footnotesize
 \caption{D3 cross-generator cohort (Supertonic-3 ONNX CPU) performance with D1-frozen calibration.}
 \label{tab:tab11_d3_metrics}
-\resizebox{\textwidth}{!}{%
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{llrrrrrr}
 \toprule
 \textbf{Condition} & \textbf{Detector} & \textbf{EER\_pct} & \textbf{minDCF} & \textbf{actDCF\_CleanLock} & \textbf{actDCF\_MultiCh} & \textbf{Cllr\_bits} & \textbf{ROC\_AUC} \\
@@ -37,6 +37,6 @@ C4b\_wild05\_opus32 & RawNet2 & 36.421 & 0.8669 & 1.7234 & 1.7569 & 1.0022 & 0.6
 C4b\_wild05\_opus32 & SSL-AASIST (XLS-R) & 28.289 & 0.7947 & 1 & 0.9469 & 0.988 & 0.7621 \\
 C4b\_wild05\_opus32 & WavLM-Forensic & 44.11 & 0.9303 & 0.9375 & 0.9675 & 0.987 & 0.5637 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
+\end{adjustbox}
 \end{table}

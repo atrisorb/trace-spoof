@@ -3,7 +3,7 @@
 \footnotesize
 \caption{D3 (Supertonic-3) English vs Italian EER and minDCF breakdown.}
 \label{tab:tab12_d3_language_breakdown}
-\resizebox{\textwidth}{!}{%
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{llrrrrr}
 \toprule
 \textbf{Condition} & \textbf{Detector} & \textbf{EN\_EER\_pct} & \textbf{IT\_EER\_pct} & \textbf{Diff\_IT\_minus\_EN\_pp} & \textbf{EN\_minDCF} & \textbf{IT\_minDCF} \\
@@ -25,6 +25,6 @@ C4b\_wild05\_opus32 & RawNet2 & 31.823 & 40.71 & 8.89 & 0.8237 & 0.8856 \\
 C4b\_wild05\_opus32 & SSL-AASIST (XLS-R) & 25.048 & 32.544 & 7.5 & 0.6544 & 0.91 \\
 C4b\_wild05\_opus32 & WavLM-Forensic & 45.975 & 42.007 & -3.97 & 0.9406 & 0.9175 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
+\end{adjustbox}
 \end{table}

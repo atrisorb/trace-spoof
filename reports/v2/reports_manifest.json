@@ -14,7 +14,7 @@
     "pages": 0,
     "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\trace_spoof_v2_sintesi_it.pdf",
     "returncode": 0,
-    "stderr_tail": "Fontconfig error: Cannot load default config file: No such file: (null)\nwarning: trace_spoof_v2_sintesi_it.tex:30: Overfull \\hbox (4.85887pt too wide) in paragraph at lines 29--30\nwarning: trace_spoof_v2_sintesi_it.tex:30: Overfull \\hbox (4.85887pt too wide) in paragraph at lines 29--30\nwarning: warnings were issued by the TeX engine; use --print and/or --keep-logs for details.\n",
+    "stderr_tail": "hbox (76.2525pt too wide) in paragraph at lines 18--18\nwarning: tables/tab22_verdict_synthesis.tex:18: Overfull \\hbox (11.1405pt too wide) in paragraph at lines 18--18\nwarning: tables/tab22_verdict_synthesis.tex:18: Overfull \\hbox (11.1405pt too wide) in paragraph at lines 18--18\nwarning: tables/tab22_verdict_synthesis.tex:18: Overfull \\hbox (45.7565pt too wide) in paragraph at lines 18--18\nwarning: tables/tab22_verdict_synthesis.tex:18: Overfull \\hbox (45.7565pt too wide) in paragraph at lines 18--18\nwarning: warnings were issued by the TeX engine; use --print and/or --keep-logs for details.\n",
     "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\trace_spoof_v2_sintesi_it.tex"
   },
   "supplement": {

@@ -3,7 +3,7 @@
 \footnotesize
 \caption{Symmetric common-offset DSP degradation conditions and D4 external conditions.}
 \label{tab:tab04_channel_conditions}
-\resizebox{\textwidth}{!}{%
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{llllll}
 \toprule
 \textbf{Condition} & \textbf{Codec} & \textbf{Bitrate\_kbps} & \textbf{BG\_SNR\_dB} & \textbf{Loudness} & \textbf{Cohorts} \\
@@ -18,6 +18,6 @@ C4b\_wild05\_opus32 & libopus & 32 & +5 dB (P.56) & -23 LUFS / -1 dBTP & D0, D1,
 D4\_orig\_16k & Native resampled & Source & Native & Original (unnormalized) & D4 only (not labeled clean) \\
 D4\_norm\_lufs23 & PCM-16 WAV & 256 & Native & -23 LUFS / -1 dBTP & D4 only (not labeled clean) \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
+\end{adjustbox}
 \end{table}

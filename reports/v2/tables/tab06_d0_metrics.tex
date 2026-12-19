@@ -3,7 +3,7 @@
 \footnotesize
 \caption{D0 historical cohort independent metric audit (28 detector x condition cells).}
 \label{tab:tab06_d0_metrics}
-\resizebox{\textwidth}{!}{%
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{llrrrr}
 \toprule
 \textbf{Condition} & \textbf{Detector} & \textbf{ROCCH\_EER\_pct} & \textbf{minDCF} & \textbf{ROC\_AUC} & \textbf{minCllr\_bits} \\
@@ -37,6 +37,6 @@ C4b\_wild05\_opus32 & RawNet2 & 36.4521 & 0.8549 & 0.6693 & 0.9044 \\
 C4b\_wild05\_opus32 & SSL-AASIST (XLS-R) & 45.7879 & 0.9947 & 0.5514 & 0.9891 \\
 C4b\_wild05\_opus32 & WavLM-Forensic & 43.6863 & 0.9613 & 0.5751 & 0.968 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
+\end{adjustbox}
 \end{table}

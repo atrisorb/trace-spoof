@@ -1,6 +1,7 @@
 \documentclass[10pt,a4paper]{article}
 \usepackage[margin=1.9cm]{geometry}
-\usepackage{booktabs,graphicx,hyperref,amsmath,amssymb,xcolor,float}
+\usepackage{booktabs,graphicx,hyperref,amsmath,amssymb,xcolor,longtable,tabularx,array,adjustbox,placeins,float}
+\sloppy
 \hypersetup{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black}
 \title{\textbf{TRACE-Spoof 2.0 — Technical Supplement}\\ \large Complete Programmatic Tables (T01--T22), Figures (F01--F18), Protocol \& Audit Trail}
 \author{TRACE-Spoof 2.0 Research Program (Benchmark v2.0 / Toolkit v1.0.0)}
@@ -12,7 +13,7 @@
 \clearpage
 
 \section{Preregistration Protocol Summary (Tag \texttt{prereg-v2.0})}
-Before generating any \texttt{D1} or \texttt{D2} audio, Gate \texttt{G14} froze the complete confirmatory specification in \texttt{docs/preregistration\_protocol\_v2.json} (git tag \texttt{prereg-v2.0}):
+Before generating any \texttt{D1} or \texttt{D2} audio, Gate \texttt{G14} froze the complete confirmatory specification in \path{docs/preregistration_protocol_v2.json} (git tag \texttt{prereg-v2.0}):
 \begin{itemize}
 \item \textbf{Scenario B}: Zero new voice clones; 60 fresh MLS OpenSLR 94 speakers (30 EN 15F/15M, 30 IT 15F/15M), partitioned into \texttt{D1} ($N=12$, 144 prompts) and \texttt{D2} ($N=48$, 576 prompts) with standardized mean difference (SMD) balance verification.
 \item \textbf{Calibration Lock}: Polarity signs, clean-locked thresholds, multichannel Platt scaling $(a, b)$, and equal-weight fusion weights are fit exclusively on \texttt{D1} and locked in DuckDB \texttt{calibration\_runs}.
@@ -72,128 +73,146 @@ All 18 figures are rendered in vector PDF and 220-DPI PNG using colorblind-safe 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig01_architecture_pipeline.pdf}
-\caption{Figure S1: TRACE-Spoof 2.0 gated architecture and blinding workflow.}
+\caption{TRACE-Spoof 2.0 gated architecture and blinding workflow.}
 \label{fig:fig01_architecture_pipeline}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig02_cohorts_overview.pdf}
-\caption{Figure S2: Masters, trials, and detector scores across D0--D4.}
+\caption{Masters, trials, and detector scores across D0--D4.}
 \label{fig:fig02_cohorts_overview}
 \end{figure}
+
+\FloatBarrier
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig03_duration_distributions.pdf}
-\caption{Figure S3: Master audio duration distributions.}
+\caption{Master audio duration distributions.}
 \label{fig:fig03_duration_distributions}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig04_wer_qc_distributions.pdf}
-\caption{Figure S4: Whisper ASR WER quality control distributions.}
+\caption{Whisper ASR WER quality control distributions.}
 \label{fig:fig04_wer_qc_distributions}
 \end{figure}
+
+\FloatBarrier
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig05_d2_eer_channels.pdf}
-\caption{Figure S5: D2 EER across 7 symmetric common-offset channels.}
+\caption{D2 EER across 7 symmetric common-offset channels.}
 \label{fig:fig05_d2_eer_channels}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig06_d2_mindcf_channels.pdf}
-\caption{Figure S6: D2 minDCF across 7 symmetric common-offset channels.}
+\caption{D2 minDCF across 7 symmetric common-offset channels.}
 \label{fig:fig06_d2_mindcf_channels}
 \end{figure}
+
+\FloatBarrier
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig07_h1_diffusion_steps.pdf}
-\caption{Figure S7: H1 diffusion steps forest plot on D2 C0.}
+\caption{H1 diffusion steps forest plot on D2 C0.}
 \label{fig:fig07_h1_diffusion_steps}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig08_h2_d0_origin.pdf}
-\caption{Figure S8: H2 historical D0 exploratory designed vs. cloned.}
+\caption{H2 historical D0 exploratory designed vs. cloned.}
 \label{fig:fig08_h2_d0_origin}
 \end{figure}
+
+\FloatBarrier
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig09_h3_channel_interactions.pdf}
-\caption{Figure S9: H3 noise x Opus interaction forest plot on D2.}
+\caption{H3 noise x Opus interaction forest plot on D2.}
 \label{fig:fig09_h3_channel_interactions}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig10_language_d3_en_it.pdf}
-\caption{Figure S10: D3 Supertonic-3 EN vs. IT EER breakdown.}
+\caption{D3 Supertonic-3 EN vs. IT EER breakdown.}
 \label{fig:fig10_language_d3_en_it}
 \end{figure}
+
+\FloatBarrier
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig11_det_curves_d2_c4b.pdf}
-\caption{Figure S11: D2 C4b DET curves across all four detectors.}
+\caption{D2 C4b DET curves across all four detectors.}
 \label{fig:fig11_det_curves_d2_c4b}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig12_thresholds_d1_lock.pdf}
-\caption{Figure S12: D1-frozen threshold calibration penalty across D2 channels.}
+\caption{D1-frozen threshold calibration penalty across D2 channels.}
 \label{fig:fig12_thresholds_d1_lock}
 \end{figure}
+
+\FloatBarrier
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig13_calibration_cllr.pdf}
-\caption{Figure S13: Cllr vs. minCllr calibration cost on D2 and D3 C4b.}
+\caption{Cllr vs. minCllr calibration cost on D2 and D3 C4b.}
 \label{fig:fig13_calibration_cllr}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig14_rq7_spectral_occlusion.pdf}
-\caption{Figure S14: RQ7 spectral occlusion sensitivity profile (D0).}
+\caption{RQ7 spectral occlusion sensitivity profile (D0).}
 \label{fig:fig14_rq7_spectral_occlusion}
 \end{figure}
+
+\FloatBarrier
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig15_rq6_identity_ecapa.pdf}
-\caption{Figure S15: RQ6 ECAPA-TDNN identity manifold (D0).}
+\caption{RQ6 ECAPA-TDNN identity manifold (D0).}
 \label{fig:fig15_rq6_identity_ecapa}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig16_p13_power_curves.pdf}
-\caption{Figure S16: P13 hierarchical power simulation finalists.}
+\caption{P13 hierarchical power simulation finalists.}
 \label{fig:fig16_p13_power_curves}
 \end{figure}
+
+\FloatBarrier
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig17_cross_cohort_generalization.pdf}
-\caption{Figure S17: Cross-cohort C4b EER generalization (D0--D4).}
+\caption{Cross-cohort C4b EER generalization (D0--D4).}
 \label{fig:fig17_cross_cohort_generalization}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figures/fig18_verdict_synthesis.pdf}
-\caption{Figure S18: Unified degradation vs. calibration drift synthesis.}
+\caption{Unified degradation vs. calibration drift synthesis.}
 \label{fig:fig18_verdict_synthesis}
 \end{figure}
+
+\FloatBarrier
 
 
 \clearpage
@@ -201,8 +220,8 @@ All 18 figures are rendered in vector PDF and 220-DPI PNG using colorblind-safe 
 \begin{enumerate}
 \item \textbf{R1 (CPU-Only Score Reproduction)}: Verified via \texttt{uv run tracespoof research reproduce --from-scores} across \texttt{D0}, \texttt{D2}, \texttt{D3}, and \texttt{D4} with zero GPU and zero VoiceStudio dependency.
 \item \textbf{R2 (Inference Repeatability)}: Supported via \texttt{--with-inference} on \texttt{AUTHORIZED} clean \texttt{C0} Phantom WAVs against stored \texttt{v2\_scores.parquet}.
-\item \textbf{R3 (Numerical vs. Statistical Replication)}: Machine-readable tolerances persisted in \texttt{data/v2/p19/r3\_protocol\_tolerances.json}.
-\item \textbf{R4 (Discrepancy Reporting)}: Template provided in \texttt{docs/DISCREPANCY\_TEMPLATE.md}. External data validation (\texttt{D4}) is strictly distinct from independent third-party code replication (\texttt{NOT\_YET\_PERFORMED\_BY\_EXTERNAL\_REVIEWER}).
+\item \textbf{R3 (Numerical vs. Statistical Replication)}: Machine-readable tolerances persisted in \path{data/v2/p19/r3_protocol_tolerances.json}.
+\item \textbf{R4 (Discrepancy Reporting)}: Template provided in \path{docs/DISCREPANCY_TEMPLATE.md}. External data validation (\texttt{D4}) is strictly distinct from independent third-party code replication (status: \textit{not yet performed by external reviewer}).
 \end{enumerate}
 
 \end{document}

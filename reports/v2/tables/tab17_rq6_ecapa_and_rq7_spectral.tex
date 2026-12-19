@@ -3,14 +3,35 @@
 \footnotesize
 \caption{D0 identity manifold (RQ6 ECAPA-TDNN) and spectral occlusion (RQ7) summary.}
 \label{tab:tab17_rq6_ecapa_and_rq7_spectral}
-\resizebox{\textwidth}{!}{%
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{llr}
 \toprule
 \textbf{Domain} & \textbf{Metric} & \textbf{Value} \\
 \midrule
-RQ6\_ECAPA & dim & 192 \\
-RQ6\_ECAPA & n\_embeddings & 3500 \\
+RQ6\_Tightness & intra\_cosine\_bonafide & 0.771 \\
+RQ6\_Tightness & intra\_cosine\_cloned & 0.8296 \\
+RQ6\_Tightness & intra\_cosine\_designed & 0.473 \\
+RQ6\_Fidelity & clone\_cosine\_steps\_08 & 0.7355 \\
+RQ6\_Fidelity & clone\_cosine\_steps\_16 & 0.7608 \\
+RQ6\_Fidelity & clone\_cosine\_steps\_32 & 0.7658 \\
+RQ6\_Manifold & phantom\_nearest\_human\_dist & 0.6806 \\
+RQ7\_AASIST & B1\_0\_1k\_abs\_dLLR & 2.7603 \\
+RQ7\_AASIST & B2\_1\_2k\_abs\_dLLR & 1.5583 \\
+RQ7\_AASIST & B3\_2\_4k\_abs\_dLLR & 1.8204 \\
+RQ7\_AASIST & B4\_4\_8k\_abs\_dLLR & 1.9585 \\
+RQ7\_RawNet2 & B1\_0\_1k\_abs\_dLLR & 3.0098 \\
+RQ7\_RawNet2 & B2\_1\_2k\_abs\_dLLR & 0.9152 \\
+RQ7\_RawNet2 & B3\_2\_4k\_abs\_dLLR & 0.8079 \\
+RQ7\_RawNet2 & B4\_4\_8k\_abs\_dLLR & 6.3326 \\
+RQ7\_SSL-AASIST (XLS-R) & B1\_0\_1k\_abs\_dLLR & 1.6494 \\
+RQ7\_SSL-AASIST (XLS-R) & B2\_1\_2k\_abs\_dLLR & 0.3357 \\
+RQ7\_SSL-AASIST (XLS-R) & B3\_2\_4k\_abs\_dLLR & 0.8696 \\
+RQ7\_SSL-AASIST (XLS-R) & B4\_4\_8k\_abs\_dLLR & 0.4542 \\
+RQ7\_WavLM-Forensic & B1\_0\_1k\_abs\_dLLR & 12.1796 \\
+RQ7\_WavLM-Forensic & B2\_1\_2k\_abs\_dLLR & 11.9965 \\
+RQ7\_WavLM-Forensic & B3\_2\_4k\_abs\_dLLR & 11.343 \\
+RQ7\_WavLM-Forensic & B4\_4\_8k\_abs\_dLLR & 9.8888 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
+\end{adjustbox}
 \end{table}

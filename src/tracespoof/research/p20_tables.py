@@ -50,33 +50,80 @@ def _tex_escape(val: Any) -> str:
     return s
 
 
-def _df_to_booktabs(df: pd.DataFrame, caption: str, label: str) -> str:
+def _fmt_cell(v: Any) -> str:
+    if pd.isna(v):
+        return "--"
+    if isinstance(v, (float, np.floating)):
+        return f"{float(v):.4f}".rstrip("0").rstrip(".") if abs(float(v)) < 1000 else f"{float(v):.2f}"
+    return _tex_escape(v)
+
+
+def _df_to_booktabs(df: pd.DataFrame, caption: str, label: str, *, wide_prose: bool = False) -> str:
     cols = list(df.columns)
     align = "".join("r" if pd.api.types.is_numeric_dtype(df[c]) else "l" for c in cols)
+    header_row = " & ".join(f"\\textbf{{{_tex_escape(c)}}}" for c in cols) + r" \\"
+
+    # Multi-page table (>30 rows) uses longtable so it never overflows the bottom margin
+    if len(df) > 30:
+        lines = [
+            r"\begingroup\scriptsize",
+            f"\\begin{{longtable}}{{{align}}}",
+            f"\\caption{{{_tex_escape(caption)}}}\\label{{{label}}}\\\\",
+            r"\toprule",
+            header_row,
+            r"\midrule",
+            r"\endfirsthead",
+            f"\\caption[]{{{_tex_escape(caption)} (continued)}}\\\\",
+            r"\toprule",
+            header_row,
+            r"\midrule",
+            r"\endhead",
+            r"\midrule",
+            f"\\multicolumn{{{len(cols)}}}{{r}}{{\\textit{{Continued on next page}}}}\\\\",
+            r"\endfoot",
+            r"\bottomrule",
+            r"\endlastfoot",
+        ]
+        for _, row in df.iterrows():
+            lines.append(" & ".join(_fmt_cell(row[c]) for c in cols) + r" \\")
+        lines.extend([r"\end{longtable}", r"\endgroup", ""])
+        return "\n".join(lines)
+
+    # Wide prose tables (e.g., verdict synthesis) use tabularx with wrapped X columns
+    if wide_prose and len(cols) >= 3:
+        col_spec = "l" + "".join(r">{\raggedright\arraybackslash}X" for _ in cols[1:])
+        lines = [
+            r"\begin{table}[htbp]",
+            r"\centering",
+            r"\scriptsize",
+            f"\\caption{{{_tex_escape(caption)}}}",
+            f"\\label{{{label}}}",
+            f"\\begin{{tabularx}}{{\\textwidth}}{{{col_spec}}}",
+            r"\toprule",
+            header_row,
+            r"\midrule",
+        ]
+        for _, row in df.iterrows():
+            lines.append(" & ".join(_fmt_cell(row[c]) for c in cols) + r" \\")
+        lines.extend([r"\bottomrule", r"\end{tabularx}", r"\end{table}", ""])
+        return "\n".join(lines)
+
+    # Standard tables: adjustbox max width shrinks only if wider than textwidth (never blows up narrow tables!)
     lines = [
         r"\begin{table}[htbp]",
         r"\centering",
         r"\footnotesize",
         f"\\caption{{{_tex_escape(caption)}}}",
         f"\\label{{{label}}}",
-        r"\resizebox{\textwidth}{!}{%",
+        r"\begin{adjustbox}{max width=\textwidth}",
         f"\\begin{{tabular}}{{{align}}}",
         r"\toprule",
-        " & ".join(f"\\textbf{{{_tex_escape(c)}}}" for c in cols) + r" \\",
+        header_row,
         r"\midrule",
     ]
     for _, row in df.iterrows():
-        cells = []
-        for c in cols:
-            v = row[c]
-            if pd.isna(v):
-                cells.append("--")
-            elif isinstance(v, (float, np.floating)):
-                cells.append(f"{float(v):.4f}".rstrip("0").rstrip(".") if abs(float(v)) < 1000 else f"{float(v):.2f}")
-            else:
-                cells.append(_tex_escape(v))
-        lines.append(" & ".join(cells) + r" \\")
-    lines.extend([r"\bottomrule", r"\end{tabular}%", r"}", r"\end{table}", ""])
+        lines.append(" & ".join(_fmt_cell(row[c]) for c in cols) + r" \\")
+    lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{adjustbox}", r"\end{table}", ""])
     return "\n".join(lines)
 
 
@@ -87,6 +134,8 @@ def _save_table(
     caption: str,
     source_files: list[str],
     manifest: list[dict[str, Any]],
+    *,
+    wide_prose: bool = False,
 ) -> None:
     csv_p = tables_dir / f"{table_id}.csv"
     pq_p = tables_dir / f"{table_id}.parquet"
@@ -99,7 +148,7 @@ def _save_table(
         if df_pq[c].dtype == "object":
             df_pq[c] = df_pq[c].astype(str)
     df_pq.to_parquet(pq_p, index=False)
-    atomic_write_text(tex_p, _df_to_booktabs(df, caption=caption, label=f"tab:{table_id}"))
+    atomic_write_text(tex_p, _df_to_booktabs(df, caption=caption, label=f"tab:{table_id}", wide_prose=wide_prose))
 
     manifest.append(
         {
@@ -305,13 +354,14 @@ def generate_all_tables(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]:
     t10_rows = []
     for d in DETECTOR_ORDER:
         ci = per_det_cal.get(d, {})
+        tau_c = ci.get("tau_clean_opt_raw", ci.get("clean_locked_threshold"))
         t10_rows.append(
             {
                 "Detector": DETECTOR_LABELS[d],
                 "Polarity_Sign": ci.get("polarity_sign"),
-                "Clean_Locked_Thr": ci.get("clean_locked_threshold"),
-                "Multichannel_Platt_a": ci.get("multichannel_platt_a"),
-                "Multichannel_Platt_b": ci.get("multichannel_platt_b"),
+                "Clean_Locked_Thr": round(float(tau_c), 4) if tau_c is not None else np.nan,
+                "Multichannel_Platt_a": round(float(ci["multichannel_platt_a"]), 4) if ci.get("multichannel_platt_a") is not None else np.nan,
+                "Multichannel_Platt_b": round(float(ci["multichannel_platt_b"]), 4) if ci.get("multichannel_platt_b") is not None else np.nan,
             }
         )
     _save_table(tables_dir, "tab10_d1_calibration_params", pd.DataFrame(t10_rows), "D1-frozen polarity, clean-locked thresholds, and multichannel Platt calibration parameters.", ["data/v2/p16/d1_frozen_calibration.json"], manifest)
@@ -424,20 +474,22 @@ def generate_all_tables(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]:
     _save_table(tables_dir, "tab16_repeatability_summary", t16, "Synthesis repeatability and stochasticity variance on D2 and D3.", ["data/v2/p16/d2_p16_confirmation.json", "data/v2/p17/d3_p17_summary.json"], manifest)
 
     # 17. RQ6 ECAPA & RQ7 Spectral Summary (D0 P11)
-    rq6 = p11.get("rq6_ecapa_manifold", {})
+    rq6 = p11.get("rq6_ecapa_manifold", {}).get("baseline_manifold_metrics", {})
     rq7 = p11.get("rq7_spectral_occlusion", {})
     t17_rows = []
-    for k, v in (rq6.items() if isinstance(rq6, dict) else []):
-        if isinstance(v, (int, float, str)):
-            t17_rows.append({"Domain": "RQ6_ECAPA", "Metric": k, "Value": v})
-    for k, v in (rq7.items() if isinstance(rq7, dict) else []):
-        if isinstance(v, dict):
-            for sk, sv in v.items():
-                if isinstance(sv, (int, float)):
-                    t17_rows.append({"Domain": f"RQ7_{k}", "Metric": sk, "Value": round(float(sv), 4)})
-    if not t17_rows:
-        t17_rows.append({"Domain": "RQ6/RQ7", "Metric": "status", "Value": "See P11 JSON"})
-    _save_table(tables_dir, "tab17_rq6_ecapa_and_rq7_spectral", pd.DataFrame(t17_rows[:24]), "D0 identity manifold (RQ6 ECAPA-TDNN) and spectral occlusion (RQ7) summary.", ["data/v2/p11/d0_p11_statistics.json"], manifest)
+    for k, v in (rq6.get("intra_speaker_tightness_cosine", {}) if isinstance(rq6, dict) else {}).items():
+        t17_rows.append({"Domain": "RQ6_Tightness", "Metric": f"intra_cosine_{k}", "Value": round(float(v), 4)})
+    for k, v in (rq6.get("cloning_fidelity_cosine", {}) if isinstance(rq6, dict) else {}).items():
+        t17_rows.append({"Domain": "RQ6_Fidelity", "Metric": f"clone_cosine_{k}", "Value": round(float(v), 4)})
+    if isinstance(rq6, dict) and "phantom_nearest_human_cosine_dist_mean" in rq6:
+        t17_rows.append({"Domain": "RQ6_Manifold", "Metric": "phantom_nearest_human_dist", "Value": round(float(rq6["phantom_nearest_human_cosine_dist_mean"]), 4)})
+    for d in DETECTOR_ORDER:
+        bands = rq7.get(d, {})
+        if isinstance(bands, dict):
+            for bname, binfo in bands.items():
+                if isinstance(binfo, dict) and "mean_abs_delta_llr" in binfo:
+                    t17_rows.append({"Domain": f"RQ7_{DETECTOR_LABELS[d]}", "Metric": f"{bname}_abs_dLLR", "Value": round(float(binfo["mean_abs_delta_llr"]), 4)})
+    _save_table(tables_dir, "tab17_rq6_ecapa_and_rq7_spectral", pd.DataFrame(t17_rows), "D0 identity manifold (RQ6 ECAPA-TDNN) and spectral occlusion (RQ7) summary.", ["data/v2/p11/d0_p11_statistics.json"], manifest)
 
     # 18. RQ9 Defensive Fusion across Cohorts
     f_d2 = p16.get("rq9_fusion_d1_frozen", {})
@@ -456,16 +508,22 @@ def generate_all_tables(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]:
     t19_rows = []
     fp = p10.get("fp16_vs_fp32", {})
     for d in DETECTOR_ORDER:
-        qc_d = p9_cmp.get(d, {})
-        loso_d = p12.get("loso_sensitivity", {}).get(d, {})
+        qc_c0 = p9_cmp.get(d, {}).get("C0_clean_wav", {})
+        loso_c4b = p12.get("loso_sensitivity", {}).get(d, {}).get("C4b_wild05_opus32", {})
         fram_d = p12.get("framing_comparison", {}).get(d, {})
+        fram_delta = (
+            round(float(fram_d["center_window_eer_pct"]) - float(fram_d["multi_crop_3_eer_pct"]), 3)
+            if ("center_window_eer_pct" in fram_d and "multi_crop_3_eer_pct" in fram_d)
+            else np.nan
+        )
+        fp_diff = fp.get(d, {}).get("max_abs_score_diff") if isinstance(fp.get(d), dict) else np.nan
         t19_rows.append(
             {
                 "Detector": DETECTOR_LABELS[d],
-                "QC_Delta_EER_pp": qc_d.get("delta_eer_pp") if isinstance(qc_d, dict) else np.nan,
-                "FP16_vs_FP32_MaxDiff": fp.get(d, {}).get("max_abs_diff") if isinstance(fp.get(d), dict) else np.nan,
-                "LOSO_Range_pp": loso_d.get("range_pp") if isinstance(loso_d, dict) else np.nan,
-                "Framing_Delta_pp": fram_d.get("delta_eer_pp") if isinstance(fram_d, dict) else np.nan,
+                "QC_C0_Delta_EER_pp": qc_c0.get("delta_eer_pp", np.nan),
+                "FP16_vs_FP32_MaxDiff": round(float(fp_diff), 5) if pd.notna(fp_diff) else np.nan,
+                "LOSO_C4b_Range_pp": loso_c4b.get("range_pp", np.nan),
+                "Framing_Center_minus_3Crop_pp": fram_delta,
             }
         )
     _save_table(tables_dir, "tab19_confounder_sensitivity", pd.DataFrame(t19_rows), "Methodological sensitivity audit (QC filtering, FP16/FP32, LOSO, and framing).", ["data/v2/p9/all_vs_qc_comparison.json", "data/v2/p10/d0_independent_metrics.json", "data/v2/p12/d0_p12_confounders.json"], manifest)
@@ -473,6 +531,7 @@ def generate_all_tables(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]:
     # 20. Power Design Finalists (P13)
     t20_rows = []
     for fin in p13.get("finalists_5000", []):
+        cost_d = fin.get("cost", {}) if isinstance(fin.get("cost"), dict) else {}
         t20_rows.append(
             {
                 "Scenario": fin.get("scenario"),
@@ -480,13 +539,16 @@ def generate_all_tables(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]:
                 "N_D2_Spk": fin.get("n_d2_speakers"),
                 "Prompts_Per_Spk": fin.get("prompts_per_speaker"),
                 "Min_Power_Refined": round(float(fin.get("min_primary_power_refined", 0.0)), 4),
-                "Est_Active_Hours": round(float(fin.get("cost", {}).get("total_active_hours", 0.0)), 1) if isinstance(fin.get("cost"), dict) else np.nan,
+                "Est_Phase2_Hours": round(float(cost_d.get("est_total_phase2_h", 0.0)), 1),
             }
         )
     _save_table(tables_dir, "tab20_power_design_finalists", pd.DataFrame(t20_rows), "P13 hierarchical power simulation finalists (5,000 Monte Carlo replications).", ["data/v2/p13/p13_power_simulations.json"], manifest)
 
-    # 21. Compute Budget & Gate Audit
-    gates = db.list_gates()
+    # 21. Compute Budget & Gate Audit (numerically sorted G8..G19; exclude stale pre-run G20)
+    gates = sorted(
+        [g for g in db.list_gates() if g["gate_id"] != "G20"],
+        key=lambda g: int(str(g["gate_id"]).lstrip("G")) if str(g["gate_id"]).lstrip("G").isdigit() else 999,
+    )
     t21_rows = []
     cum_h = 0.0
     for g in gates:
@@ -502,33 +564,41 @@ def generate_all_tables(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]:
                 "Anomalies": int(g.get("anomalies_count", 0)),
             }
         )
-    _save_table(tables_dir, "tab21_compute_budget_and_gates", pd.DataFrame(t21_rows), "Pipeline gate ledger and cumulative active compute budget (cap 336.0 h).", ["data/v2/research.duckdb"], manifest)
+    _save_table(tables_dir, "tab21_compute_budget_and_gates", pd.DataFrame(t21_rows), "Pipeline gate ledger (G8--G19) and cumulative active compute budget (cap 336.0 h).", ["data/v2/research.duckdb"], manifest)
 
     # 22. Unified Hypothesis & RQ Verdict Synthesis
+    def _fmt_verdict_cell(val: Any) -> str:
+        if isinstance(val, dict):
+            eer = next((v for k, v in val.items() if "eer" in k), None)
+            act = next((v for k, v in val.items() if "act_dcf" in k), None)
+            if eer is not None and act is not None:
+                return f"EER {float(eer):.2f}%, actDCF {float(act):.2f}"
+        return str(val or "N/A")
+
     vmat = gen.get("verdict_matrix", {})
     t22_rows = []
     for hyp, details in vmat.items():
         if isinstance(details, dict):
             t22_rows.append(
                 {
-                    "Hypothesis_or_RQ": hyp,
-                    "D0_Exploratory": str(details.get("D0", "N/A"))[:90],
-                    "D2_Confirmatory": str(details.get("D2", "N/A"))[:90],
-                    "D3_CrossGenerator": str(details.get("D3", "N/A"))[:90],
-                    "D4_External": str(details.get("D4", "N/A"))[:90],
+                    "Hypothesis / RQ": hyp.replace("_", " "),
+                    "D0 (Exploratory)": _fmt_verdict_cell(details.get("D0", "N/A")),
+                    "D2 (Confirmatory)": _fmt_verdict_cell(details.get("D2", "N/A")),
+                    "D3 (Supertonic-3)": _fmt_verdict_cell(details.get("D3", "N/A")),
+                    "D4 (MLAAD-tiny)": _fmt_verdict_cell(details.get("D4", "N/A")),
                 }
             )
     if p19:
         t22_rows.append(
             {
-                "Hypothesis_or_RQ": "R1_CPU_Reproducibility",
-                "D0_Exploratory": f"Verified ({p19.get('per_cohort', {}).get('D0', {}).get('cells_checked', 0)} cells)",
-                "D2_Confirmatory": f"Verified ({p19.get('per_cohort', {}).get('D2', {}).get('cells_checked', 0)} cells)",
-                "D3_CrossGenerator": f"Verified ({p19.get('per_cohort', {}).get('D3', {}).get('cells_checked', 0)} cells)",
-                "D4_External": f"Verified ({p19.get('per_cohort', {}).get('D4', {}).get('cells_checked', 0)} cells)",
+                "Hypothesis / RQ": "R1 CPU Reproducibility",
+                "D0 (Exploratory)": f"Verified ({p19.get('per_cohort', {}).get('D0', {}).get('cells_checked', 0)} cells)",
+                "D2 (Confirmatory)": f"Verified ({p19.get('per_cohort', {}).get('D2', {}).get('cells_checked', 0)} cells)",
+                "D3 (Supertonic-3)": f"Verified ({p19.get('per_cohort', {}).get('D3', {}).get('cells_checked', 0)} cells)",
+                "D4 (MLAAD-tiny)": f"Verified ({p19.get('per_cohort', {}).get('D4', {}).get('cells_checked', 0)} cells)",
             }
         )
-    _save_table(tables_dir, "tab22_verdict_synthesis", pd.DataFrame(t22_rows), "Cross-cohort hypothesis and research question verdict synthesis (D0--D4).", ["data/v2/p18/generalization_matrix.json", "data/v2/p19/r1_verification.json"], manifest)
+    _save_table(tables_dir, "tab22_verdict_synthesis", pd.DataFrame(t22_rows), "Cross-cohort hypothesis and research question verdict synthesis (D0--D4).", ["data/v2/p18/generalization_matrix.json", "data/v2/p19/r1_verification.json"], manifest, wide_prose=True)
 
     manifest_path = tables_dir / "tables_manifest.json"
     atomic_write_json(manifest_path, {"n_tables": len(manifest), "tables": manifest, "p15_gate_present": bool(g15)})

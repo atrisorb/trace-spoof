@@ -1,3 +1,24 @@
 Domain,Metric,Value
-RQ6_ECAPA,dim,192
-RQ6_ECAPA,n_embeddings,3500
+RQ6_Tightness,intra_cosine_bonafide,0.771
+RQ6_Tightness,intra_cosine_cloned,0.8296
+RQ6_Tightness,intra_cosine_designed,0.473
+RQ6_Fidelity,clone_cosine_steps_08,0.7355
+RQ6_Fidelity,clone_cosine_steps_16,0.7608
+RQ6_Fidelity,clone_cosine_steps_32,0.7658
+RQ6_Manifold,phantom_nearest_human_dist,0.6806
+RQ7_AASIST,B1_0_1k_abs_dLLR,2.7603
+RQ7_AASIST,B2_1_2k_abs_dLLR,1.5583
+RQ7_AASIST,B3_2_4k_abs_dLLR,1.8204
+RQ7_AASIST,B4_4_8k_abs_dLLR,1.9585
+RQ7_RawNet2,B1_0_1k_abs_dLLR,3.0098
+RQ7_RawNet2,B2_1_2k_abs_dLLR,0.9152
+RQ7_RawNet2,B3_2_4k_abs_dLLR,0.8079
+RQ7_RawNet2,B4_4_8k_abs_dLLR,6.3326
+RQ7_SSL-AASIST (XLS-R),B1_0_1k_abs_dLLR,1.6494
+RQ7_SSL-AASIST (XLS-R),B2_1_2k_abs_dLLR,0.3357
+RQ7_SSL-AASIST (XLS-R),B3_2_4k_abs_dLLR,0.8696
+RQ7_SSL-AASIST (XLS-R),B4_4_8k_abs_dLLR,0.4542
+RQ7_WavLM-Forensic,B1_0_1k_abs_dLLR,12.1796
+RQ7_WavLM-Forensic,B2_1_2k_abs_dLLR,11.9965
+RQ7_WavLM-Forensic,B3_2_4k_abs_dLLR,11.343
+RQ7_WavLM-Forensic,B4_4_8k_abs_dLLR,9.8888
