@@ -120,17 +120,45 @@ def _collect_mlaad_subset(
     out_dir: Path,
     master_seed: int,
     tracker: BudgetTracker,
-) -> list[dict[str, Any]]:
-    """Download a diverse, deterministic round-robin subset of MLAAD v8 fake WAVs for `lang`."""
+) -> tuple[list[dict[str, Any]], str, str | None]:
+    """Download a diverse, deterministic round-robin subset of MLAAD fake WAVs for `lang`.
+
+    Uses `mueller91/MLAAD-tiny` (official ungated CC-BY-NC-4.0 subset) if full `mueller91/MLAAD`
+    returns 403 gated access. Returns `(records, repo_used, skip_reason)`.
+    """
     from huggingface_hub import HfApi, hf_hub_download
 
     api = HfApi()
-    model_dirs = sorted(
-        [x.path for x in api.list_repo_tree("mueller91/MLAAD", path_in_repo=f"fake/{lang}", repo_type="dataset")],
-        key=lambda p: hashlib.sha256(f"{master_seed}:mlaad_m:{lang}:{p}".encode()).hexdigest(),
-    )
+    repo_id = "mueller91/MLAAD"
+    try:
+        model_dirs = sorted(
+            [x.path for x in api.list_repo_tree(repo_id, path_in_repo=f"fake/{lang}", repo_type="dataset")],
+            key=lambda p: hashlib.sha256(f"{master_seed}:mlaad_m:{lang}:{p}".encode()).hexdigest(),
+        )
+        # Probe first WAV to detect 403 gated repo immediately instead of looping 500 times
+        if model_dirs:
+            probe_wavs = [
+                x.path
+                for x in api.list_repo_tree(repo_id, path_in_repo=model_dirs[0], repo_type="dataset")
+                if x.path.lower().endswith(".wav")
+            ]
+            if probe_wavs:
+                hf_hub_download(repo_id, probe_wavs[0], repo_type="dataset")
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[yellow]P18.1: {repo_id} ({lang}) unavailable ({type(exc).__name__}); checking official ungated mueller91/MLAAD-tiny...[/yellow]")
+        repo_id = "mueller91/MLAAD-tiny"
+        try:
+            model_dirs = sorted(
+                [x.path for x in api.list_repo_tree(repo_id, path_in_repo=f"fake/{lang}", repo_type="dataset")],
+                key=lambda p: hashlib.sha256(f"{master_seed}:mlaad_m:{lang}:{p}".encode()).hexdigest(),
+            )
+        except Exception as exc2:  # noqa: BLE001
+            reason = f"MLAAD {lang} unavailable: full mueller91/MLAAD gated ({type(exc).__name__}) and mueller91/MLAAD-tiny has no fake/{lang} ({type(exc2).__name__})."
+            console.print(f"[yellow]P18.1: {reason}[/yellow]")
+            return [], repo_id, reason
+
     if not model_dirs:
-        raise RuntimeError(f"No MLAAD model directories found under fake/{lang}")
+        return [], repo_id, f"No MLAAD model directories found under {repo_id}/fake/{lang}"
 
     # List WAVs per model (limit listing per model to keep API fast)
     per_model_cap = max(15, math.ceil(target_n / max(1, len(model_dirs))) + 4)
@@ -141,7 +169,7 @@ def _collect_mlaad_subset(
         try:
             wavs = [
                 x.path
-                for x in api.list_repo_tree("mueller91/MLAAD", path_in_repo=mdir, repo_type="dataset")
+                for x in api.list_repo_tree(repo_id, path_in_repo=mdir, repo_type="dataset")
                 if x.path.lower().endswith(".wav")
             ]
         except (OSError, RuntimeError, ValueError) as exc:
@@ -180,7 +208,7 @@ def _collect_mlaad_subset(
         local_wav = out_dir / f"{mid}.wav"
         if not local_wav.exists():
             try:
-                dl_path = hf_hub_download("mueller91/MLAAD", repo_path, repo_type="dataset")
+                dl_path = hf_hub_download(repo_id, repo_path, repo_type="dataset")
                 arr, sr = sf.read(dl_path, dtype="float32")
                 if arr.ndim > 1:
                     arr = arr.mean(axis=1)
@@ -199,9 +227,9 @@ def _collect_mlaad_subset(
                 "cohort_id": "D4",
                 "lang": lang,
                 "label": "spoof",
-                "source_kind": "mlaad_v8",
+                "source_kind": "mlaad_tiny" if "tiny" in repo_id else "mlaad_v8",
                 "generator_id": mname,
-                "source_repo": "mueller91/MLAAD",
+                "source_repo": repo_id,
                 "source_path": repo_path,
                 "speaker_id": f"mlaad_{lang}_{safe_m}",
                 "duration_s": round(float(info.duration), 4),
@@ -210,8 +238,8 @@ def _collect_mlaad_subset(
             }
         )
         if idx % 100 == 0 or idx == len(selected_paths):
-            console.print(f"  P18.1 MLAAD {lang}: {len(records)}/{len(selected_paths)}")
-    return records
+            console.print(f"  P18.1 MLAAD ({repo_id}) {lang}: {len(records)}/{len(selected_paths)}")
+    return records, repo_id, None
 
 
 def _collect_external_bonafide(
@@ -487,23 +515,33 @@ def run_p18_d4_external(
     with BudgetTracker(db, paths.project_root, run_id=run_id, pipeline_id="P18") as tracker:
         # --- Stage 18.1: Acquire balanced external D4 masters (resumable manifest) ---
         manifest_path = p18_dir / "d4_masters.json"
+        lang_notes: dict[str, str] = {}
+        mlaad_repo_used = "mueller91/MLAAD"
         if manifest_path.exists():
-            masters = json.loads(manifest_path.read_text(encoding="utf-8"))
+            cached = json.loads(manifest_path.read_text(encoding="utf-8"))
+            masters = cached if isinstance(cached, list) and len(cached) > 0 else []
+        else:
+            masters = []
+        if masters:
             console.print(f"[green]P18.1: Reusing {len(masters)} acquired D4 external masters.[/green]")
         else:
             masters = []
             for lang in ("en", "it"):
                 console.print(f"[cyan]P18.1: Acquiring {target_per_class_lang} MLAAD + {target_per_class_lang} bonafide ({lang})...[/cyan]")
-                mlaad_recs = _collect_mlaad_subset(
+                mlaad_recs, repo_used, skip_reason = _collect_mlaad_subset(
                     lang=lang,
                     target_n=target_per_class_lang,
                     out_dir=p18_dir / "raw_wav" / lang / "spoof",
                     master_seed=master_seed,
                     tracker=tracker,
                 )
+                mlaad_repo_used = repo_used
+                if skip_reason or not mlaad_recs:
+                    lang_notes[lang] = skip_reason or f"No MLAAD clips available for {lang}."
+                    continue
                 bon_recs = _collect_external_bonafide(
                     lang=lang,
-                    target_n=target_per_class_lang,
+                    target_n=len(mlaad_recs),
                     out_dir=p18_dir / "raw_wav" / lang / "bonafide",
                     excluded_speakers=excluded_speakers,
                     excluded_sha256=excluded_sha256,
@@ -513,6 +551,9 @@ def run_p18_d4_external(
                 n_bal = min(len(mlaad_recs), len(bon_recs))
                 masters.extend(mlaad_recs[:n_bal])
                 masters.extend(bon_recs[:n_bal])
+                lang_notes[lang] = f"Acquired {n_bal} bonafide + {n_bal} synthetic ({repo_used})."
+            if not masters:
+                raise RuntimeError(f"P18.1 acquired 0 external masters: {lang_notes}")
             atomic_write_json(manifest_path, masters)
 
         n_mlaad_gen = len({m["generator_id"] for m in masters if m["label"] == "spoof"})
@@ -703,10 +744,14 @@ def run_p18_d4_external(
                     "min_cllr_bits": round(m_cal.min_cllr_bits, 4),
                 }
                 for lang in ("en", "it"):
-                    d4_lang_metrics[lang].setdefault(cond_id, {})
                     sub_l = sub[sub["lang"] == lang]
+                    if len(sub_l) == 0:
+                        continue
+                    d4_lang_metrics[lang].setdefault(cond_id, {})
                     bl = sub_l[sub_l["label"] == "bonafide"]["llr_score"].to_numpy(dtype=np.float64) * sign
                     sl = sub_l[sub_l["label"] == "spoof"]["llr_score"].to_numpy(dtype=np.float64) * sign
+                    if len(bl) == 0 or len(sl) == 0:
+                        continue
                     ml = evaluate_metrics_v2(bl, sl)
                     d4_lang_metrics[lang][cond_id][det_id] = {
                         "eer_pct": round(ml.rocch_eer_pct, 3),
@@ -742,10 +787,11 @@ def run_p18_d4_external(
         d4_summary = {
             "cohort_id": "D4",
             "sources": {
-                "spoof": "mueller91/MLAAD (v8, CC-BY-NC-4.0)",
+                "spoof": f"{mlaad_repo_used} (CC-BY-NC-4.0)",
                 "bonafide_it": "psiyou/m-ailabs-it_IT (M-AILABS Italian)",
                 "bonafide_en": "parler-tts/mls_eng (test split, disjoint speakers)",
             },
+            "language_acquisition_notes": lang_notes,
             "n_masters": len(masters),
             "n_mlaad_unique_generators": n_mlaad_gen,
             "n_trials": len(trials_meta),
