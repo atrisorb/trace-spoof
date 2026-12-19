@@ -17,7 +17,6 @@ import hashlib
 import json
 import math
 import time
-from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -158,7 +157,8 @@ def run_p17_d3_engine(
     n_realizations: int = D3_REALIZATIONS,
 ) -> dict[str, Any]:
     """Execute Pipeline P17 (Gate G17): Supertonic 3 ONNX CPU D3 cohort."""
-    db.require_gates(["G14", "G15", "G16"])
+    for gid in ("G14", "G15", "G16"):
+        db.require_gate(gid)
     seed_permissions(db, default_phase3_permissions())
     for rt in ("generation", "analysis", "transformation"):
         check_permission(db, "cohort:D3:supertonic3", rt)
@@ -603,7 +603,7 @@ def run_p17_d3_engine(
             mrg = r0.merge(r1, on=["prompt_id", "condition_id", "detector_id"], suffixes=("_r0", "_r1"))
             diffs = np.abs(mrg["llr_score_r0"].to_numpy() - mrg["llr_score_r1"].to_numpy())
             rep_summary = {
-                "n_paired_scores": int(len(diffs)),
+                "n_paired_scores": len(diffs),
                 "median_abs_score_diff": round(float(np.median(diffs)), 4) if len(diffs) else None,
                 "p90_abs_score_diff": round(float(np.percentile(diffs, 90)), 4) if len(diffs) else None,
             }
