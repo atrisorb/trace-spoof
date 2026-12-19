@@ -206,7 +206,10 @@ def run_p17_d3_engine(
     notes = ""
 
     try:
-        check_preflight_guards(db, paths.project_root, paths.v2_root, get_budget_status(db))
+        budget = get_budget_status(db, paths.project_root)
+        if budget["active_hours"] >= 320.0:
+            raise BudgetExceededError("Active budget >= 320 h: cannot run P17.")
+        check_preflight_guards(db, paths.project_root)
     except BudgetExceededError as exc:
         db.finish_run(run_id, status="BLOCKED", active_seconds=0.0, anomalies=[str(exc)])
         raise
@@ -234,7 +237,7 @@ def run_p17_d3_engine(
                 }
             )
 
-    with BudgetTracker(db, run_id=run_id, pipeline_id="P17", project_root=paths.project_root, v2_root=paths.v2_root) as tracker:
+    with BudgetTracker(db, paths.project_root, run_id=run_id, pipeline_id="P17") as tracker:
         # --- Stage 17.1: Supertonic 3 ONNX CPU Synthesis ---
         missing_synth = [m for m in masters if not m["wav_path"].exists()]
         if missing_synth:
