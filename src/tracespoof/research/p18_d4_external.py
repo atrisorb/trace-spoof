@@ -330,7 +330,9 @@ def _collect_external_bonafide(
 
 def build_generalization_matrix(paths: ResearchPaths, d4_summary: dict[str, Any]) -> dict[str, Any]:
     """Build the unified Cross-Cohort Generalization Matrix across D0, D2, D3, D4."""
-    d0_p10_path = paths.v2_root / "p10" / "d0_p10_metrics.json"
+    d0_p10_path = paths.v2_root / "p10" / "d0_independent_metrics.json"
+    if not d0_p10_path.exists():
+        d0_p10_path = paths.v2_root / "p10" / "d0_p10_metrics.json"
     d2_p16_path = paths.v2_root / "p16" / "d2_p16_confirmation.json"
     d3_p17_path = paths.v2_root / "p17" / "d3_p17_summary.json"
 
@@ -348,7 +350,7 @@ def build_generalization_matrix(paths: ResearchPaths, d4_summary: dict[str, Any]
         }
         src: dict[str, Any] = {}
         if cohort == "D0":
-            # P10 stores list or dict under cell_metrics / cells
+            # P10 stores cells as {detector_id: {condition_id: {...}}} or {condition_id: {detector_id: {...}}}
             raw_cells = d0_data.get("cell_metrics") or d0_data.get("cells") or {}
             if isinstance(raw_cells, list):
                 for item in raw_cells:
@@ -357,7 +359,13 @@ def build_generalization_matrix(paths: ResearchPaths, d4_summary: dict[str, Any]
                     if c and d:
                         src.setdefault(c, {})[d] = item
             elif isinstance(raw_cells, dict):
-                src = raw_cells
+                if any(k in DETECTOR_ORDER for k in raw_cells):
+                    for d, cond_dict in raw_cells.items():
+                        if isinstance(cond_dict, dict):
+                            for c, item in cond_dict.items():
+                                src.setdefault(c, {})[d] = item
+                else:
+                    src = raw_cells
         elif cohort == "D2":
             src = d2_data.get("d2_cell_metrics", {})
         elif cohort == "D3":

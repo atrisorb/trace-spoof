@@ -247,6 +247,7 @@ def run(
         1: ["P8", "P9", "P10", "P11", "P12", "P13"],
         2: ["P14", "P15", "P16"],
         3: ["P17", "P18"],
+        4: ["P19", "P20"],
     }
     targets = [pipeline.upper()] if pipeline else phase_map.get(phase or 0, [])
     if not targets:
@@ -300,6 +301,12 @@ def _dispatch_pipeline(pid: str, *, db: ResearchDB, paths: ResearchPaths) -> dic
     if pid == "P18":
         from tracespoof.research.p18_d4_external import run_p18_d4_external
         return run_p18_d4_external(db=db, paths=paths)
+    if pid == "P19":
+        from tracespoof.research.p19_reproduce import run_p19_reproduce
+        return run_p19_reproduce(db=db, paths=paths, from_scores=True, with_inference=False)
+    if pid == "P20":
+        from tracespoof.research.p20_release import run_p20_release
+        return run_p20_release(db=db, paths=paths, build_packages=True)
     console.print(f"[yellow]Pipeline {pid} is not yet implemented.[/yellow]")
     raise typer.Exit(code=2)
 
@@ -351,21 +358,28 @@ def report(
     project_root: Annotated[Path | None, typer.Option("--root", help="Repository root.")] = None,
 ) -> None:
     """Generate TRACE-Spoof 2.0 reports, figures, and tables (P20)."""
-    console.print("[yellow]P20 report generation will be enabled once Phase 1–3 artifacts are ready.[/yellow]")
-    raise typer.Exit(code=2)
+    from tracespoof.research.p20_release import run_p20_release
+
+    paths, db = _open_db(project_root)
+    with db:
+        res = run_p20_release(db=db, paths=paths, build_packages=False)
+    console.print(f"[bold]Gate {res['gate_id']} ({res['pipeline_id']}):[/bold] {res['status']}")
+    if res["status"] != "PASSED":
+        raise typer.Exit(code=1)
 
 
 @research_app.command()
 def reproduce(
     from_scores: Annotated[bool, typer.Option("--from-scores", help="Reproduce metrics & stats from authorized scores on CPU.")] = True,
+    with_inference: Annotated[bool, typer.Option("--with-inference", help="Also run R2 CPU inference check on authorized C0 Phantom audio.")] = False,
     project_root: Annotated[Path | None, typer.Option("--root", help="Repository root.")] = None,
 ) -> None:
-    """Run P19 reproducibility check (R1 CPU-only from scores + R4 guide)."""
+    """Run P19 reproducibility check (R1 CPU-only from scores + optional R2 + R3/R4 docs)."""
     from tracespoof.research.p19_reproduce import run_p19_reproduce
 
     paths, db = _open_db(project_root)
     with db:
-        res = run_p19_reproduce(db=db, paths=paths, from_scores=from_scores)
+        res = run_p19_reproduce(db=db, paths=paths, from_scores=from_scores, with_inference=with_inference)
     console.print(f"[bold]Gate {res['gate_id']} ({res['pipeline_id']}):[/bold] {res['status']}")
     if res["status"] != "PASSED":
         raise typer.Exit(code=1)
@@ -378,16 +392,20 @@ def release(
     project_root: Annotated[Path | None, typer.Option("--root", help="Repository root.")] = None,
 ) -> None:
     """Audit or build local release packages (never pushes or deposits without explicit user authorization)."""
-    _, db = _open_db(project_root)
+    paths, db = _open_db(project_root)
     with db:
         perms = summarize_permissions(db)
-    prohibited = [p for p in perms if p["right_type"] == "redistribution" and p["status"] in ("PROHIBITED", "REVOKED")]
-    restricted = [p for p in perms if p["right_type"] == "redistribution" and p["status"] == "RESTRICTED"]
-    authorized = [p for p in perms if p["right_type"] == "redistribution" and p["status"] == "AUTHORIZED"]
-    console.print(
-        f"Release pre-check (dry_run={dry_run}, package={package}): "
-        f"redistribution AUTHORIZED={len(authorized)}, RESTRICTED={len(restricted)}, PROHIBITED/REVOKED={len(prohibited)}"
-    )
-    if package and not dry_run:
-        console.print("[yellow]Full P20 packaging will be executed in Finalization after P19.[/yellow]")
-        raise typer.Exit(code=2)
+        prohibited = [p for p in perms if p["right_type"] == "redistribution" and p["status"] in ("PROHIBITED", "REVOKED")]
+        restricted = [p for p in perms if p["right_type"] == "redistribution" and p["status"] == "RESTRICTED"]
+        authorized = [p for p in perms if p["right_type"] == "redistribution" and p["status"] == "AUTHORIZED"]
+        console.print(
+            f"Release pre-check (dry_run={dry_run}, package={package}): "
+            f"redistribution AUTHORIZED={len(authorized)}, RESTRICTED={len(restricted)}, PROHIBITED/REVOKED={len(prohibited)}"
+        )
+        if package and not dry_run:
+            from tracespoof.research.p20_release import run_p20_release
+
+            res = run_p20_release(db=db, paths=paths, build_packages=True)
+            console.print(f"[bold]Gate {res['gate_id']} ({res['pipeline_id']}):[/bold] {res['status']}")
+            if res["status"] != "PASSED":
+                raise typer.Exit(code=1)

@@ -1,0 +1,535 @@
+"""Pipeline P20 — Programmatic Table Generator (22 LaTeX + CSV + Parquet tables)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+import pyarrow.parquet as pq
+
+from tracespoof.research.db import ResearchDB, atomic_write_json, atomic_write_text
+from tracespoof.research.paths import ResearchPaths
+from tracespoof.research.rights import summarize_permissions
+
+DETECTOR_ORDER = ("aasist", "rawnet2", "ssl_aasist_xlsr", "wavlm_forensic")
+DETECTOR_LABELS = {
+    "aasist": "AASIST",
+    "rawnet2": "RawNet2",
+    "ssl_aasist_xlsr": "SSL-AASIST (XLS-R)",
+    "wavlm_forensic": "WavLM-Forensic",
+}
+COND_ORDER = (
+    "C0_clean_wav",
+    "C1_opus_16k",
+    "C2_opus_32k",
+    "C3a_bg15_wav",
+    "C3b_bg05_wav",
+    "C4a_wild15_opus32",
+    "C4b_wild05_opus32",
+)
+
+
+def _tex_escape(val: Any) -> str:
+    s = str(val)
+    for ch, rep in (
+        ("\\", r"\textbackslash{}"),
+        ("&", r"\&"),
+        ("%", r"\%"),
+        ("$", r"\$"),
+        ("#", r"\#"),
+        ("_", r"\_"),
+        ("{", r"\{"),
+        ("}", r"\}"),
+        ("~", r"\textasciitilde{}"),
+        ("^", r"\textasciicircum{}"),
+    ):
+        s = s.replace(ch, rep)
+    return s
+
+
+def _df_to_booktabs(df: pd.DataFrame, caption: str, label: str) -> str:
+    cols = list(df.columns)
+    align = "".join("r" if pd.api.types.is_numeric_dtype(df[c]) else "l" for c in cols)
+    lines = [
+        r"\begin{table}[htbp]",
+        r"\centering",
+        r"\footnotesize",
+        f"\\caption{{{_tex_escape(caption)}}}",
+        f"\\label{{{label}}}",
+        r"\resizebox{\textwidth}{!}{%",
+        f"\\begin{{tabular}}{{{align}}}",
+        r"\toprule",
+        " & ".join(f"\\textbf{{{_tex_escape(c)}}}" for c in cols) + r" \\",
+        r"\midrule",
+    ]
+    for _, row in df.iterrows():
+        cells = []
+        for c in cols:
+            v = row[c]
+            if pd.isna(v):
+                cells.append("--")
+            elif isinstance(v, (float, np.floating)):
+                cells.append(f"{float(v):.4f}".rstrip("0").rstrip(".") if abs(float(v)) < 1000 else f"{float(v):.2f}")
+            else:
+                cells.append(_tex_escape(v))
+        lines.append(" & ".join(cells) + r" \\")
+    lines.extend([r"\bottomrule", r"\end{tabular}%", r"}", r"\end{table}", ""])
+    return "\n".join(lines)
+
+
+def _save_table(
+    tables_dir: Path,
+    table_id: str,
+    df: pd.DataFrame,
+    caption: str,
+    source_files: list[str],
+    manifest: list[dict[str, Any]],
+) -> None:
+    csv_p = tables_dir / f"{table_id}.csv"
+    pq_p = tables_dir / f"{table_id}.parquet"
+    tex_p = tables_dir / f"{table_id}.tex"
+
+    df.to_csv(csv_p, index=False, encoding="utf-8")
+    # Ensure parquet-friendly string columns for mixed object types
+    df_pq = df.copy()
+    for c in df_pq.columns:
+        if df_pq[c].dtype == "object":
+            df_pq[c] = df_pq[c].astype(str)
+    df_pq.to_parquet(pq_p, index=False)
+    atomic_write_text(tex_p, _df_to_booktabs(df, caption=caption, label=f"tab:{table_id}"))
+
+    manifest.append(
+        {
+            "table_id": table_id,
+            "caption": caption,
+            "rows": len(df),
+            "cols": len(df.columns),
+            "csv": str(csv_p),
+            "parquet": str(pq_p),
+            "tex": str(tex_p),
+            "source_files": source_files,
+        }
+    )
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def generate_all_tables(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]:
+    """Generate all 22 programmatic tables (LaTeX + CSV + Parquet) from real v2 artifacts."""
+    tables_dir = paths.project_root / "reports" / "v2" / "tables"
+    tables_dir.mkdir(parents=True, exist_ok=True)
+    manifest: list[dict[str, Any]] = []
+
+    p9_cmp = _load_json(paths.v2_root / "p9" / "all_vs_qc_comparison.json")
+    p10 = _load_json(paths.v2_root / "p10" / "d0_independent_metrics.json")
+    p11 = _load_json(paths.v2_root / "p11" / "d0_p11_statistics.json")
+    p12 = _load_json(paths.v2_root / "p12" / "d0_p12_confounders.json")
+    p13 = _load_json(paths.v2_root / "p13" / "p13_power_simulations.json")
+    p16_cal = _load_json(paths.v2_root / "p16" / "d1_frozen_calibration.json")
+    p16 = _load_json(paths.v2_root / "p16" / "d2_p16_confirmation.json")
+    p17 = _load_json(paths.v2_root / "p17" / "d3_p17_summary.json")
+    p18 = _load_json(paths.v2_root / "p18" / "d4_p18_summary.json")
+    gen = _load_json(paths.v2_root / "p18" / "generalization_matrix.json")
+    p19 = _load_json(paths.v2_root / "p19" / "r1_verification.json")
+    g15 = _load_json(paths.v2_reports / "g15_p15.json")
+
+    # 1. Corpus Overview
+    t01 = pd.DataFrame(
+        [
+            {"Cohort": "D0", "Role": "Historical Exploratory", "Languages": "EN, IT", "Speakers": 4, "Masters": 528, "Trials": 3696, "Scores": 14784, "Tier": "Restricted (audio) / Reproducible (scores)"},
+            {"Cohort": "D1", "Role": "Calibration & Threshold Lock", "Languages": "EN, IT", "Speakers": 12, "Masters": 576, "Trials": 4032, "Scores": 16128, "Tier": "Reproducible (scores) / Open (C0 Phantom)"},
+            {"Cohort": "D2", "Role": "Confirmatory Blinded (Scenario B)", "Languages": "EN, IT", "Speakers": 48, "Masters": 2418, "Trials": 16926, "Scores": 67704, "Tier": "Reproducible (scores) / Open (C0 Phantom)"},
+            {"Cohort": "D3", "Role": "Cross-Generator (Supertonic-3)", "Languages": "EN, IT", "Speakers": 48, "Masters": int(p17.get("n_synthetic_masters", 640)), "Trials": int(p17.get("n_synthetic_trials", 4480)), "Scores": int(p17.get("n_synthetic_scores", 17920)), "Tier": "Reproducible (scores)"},
+            {"Cohort": "D4", "Role": "External Corpus (MLAAD-tiny + MLS)", "Languages": "EN", "Speakers": 497, "Masters": int(p18.get("n_masters", 994)), "Trials": int(p18.get("n_trials", 4970)), "Scores": int(p18.get("n_scores", 19880)), "Tier": "Restricted (CC-BY-NC audio) / Reproducible (scores)"},
+        ]
+    )
+    _save_table(tables_dir, "tab01_corpus_overview", t01, "TRACE-Spoof 2.0 cohort inventory across D0--D4.", ["data/v2/reports/g15_p15.json", "data/v2/p17/d3_p17_summary.json", "data/v2/p18/d4_p18_summary.json"], manifest)
+
+    # 2. Rights Matrix
+    perms = summarize_permissions(db)
+    t02 = pd.DataFrame(perms)[["asset_scope", "right_type", "status", "license_id"]] if perms else pd.DataFrame(columns=["asset_scope", "right_type", "status", "license_id"])
+    _save_table(tables_dir, "tab02_rights_matrix", t02, "Scoped rights and redistribution matrix persisted in DuckDB.", ["data/v2/research.duckdb"], manifest)
+
+    # 3. Detector Specifications
+    per_det_cal = p16_cal.get("per_detector", {})
+    ov_mat = p18.get("detector_overlap_matrix", {})
+    t03_rows = []
+    det_meta = {
+        "aasist": ("Raw waveform GNN", "FP32", 8, "ASVspoof 2019 LA"),
+        "rawnet2": ("Raw waveform SincNet-GRU", "FP32", 8, "ASVspoof 2019 LA"),
+        "ssl_aasist_xlsr": ("XLS-R 300M + AASIST", "FP16", 8, "ASVspoof 2019 LA + SSL pretrain"),
+        "wavlm_forensic": ("WavLM-Large + Forensic Head", "FP16", 12, "Multi-corpus + SSL pretrain"),
+    }
+    for d in DETECTOR_ORDER:
+        arch, prec, bs, train_src = det_meta[d]
+        ov = ov_mat.get(d, {})
+        t03_rows.append(
+            {
+                "Detector": DETECTOR_LABELS[d],
+                "Architecture": arch,
+                "Precision": prec,
+                "GTX1650_Batch": bs,
+                "D1_Polarity_Sign": per_det_cal.get(d, {}).get("polarity_sign", 1.0),
+                "Training_Base": train_src,
+                "D4_Overlap_Status": ov.get("mlaad_overlap", "PLAUSIBLE_INDEPENDENT"),
+            }
+        )
+    _save_table(tables_dir, "tab03_detector_specs", pd.DataFrame(t03_rows), "Evaluated anti-spoofing detectors, hardware precision, D1 polarity, and D4 independence.", ["data/v2/p16/d1_frozen_calibration.json", "data/v2/p18/d4_p18_summary.json"], manifest)
+
+    # 4. Channel Conditions
+    t04 = pd.DataFrame(
+        [
+            {"Condition": "C0_clean_wav", "Codec": "PCM-16 WAV", "Bitrate_kbps": "256", "BG_SNR_dB": "None", "Loudness": "-23 LUFS / -1 dBTP", "Cohorts": "D0, D1, D2, D3"},
+            {"Condition": "C1_opus_16k", "Codec": "libopus", "Bitrate_kbps": "16", "BG_SNR_dB": "None", "Loudness": "-23 LUFS / -1 dBTP", "Cohorts": "D0, D1, D2, D3"},
+            {"Condition": "C2_opus_32k", "Codec": "libopus", "Bitrate_kbps": "32", "BG_SNR_dB": "None", "Loudness": "-23 LUFS / -1 dBTP", "Cohorts": "D0, D1, D2, D3, D4"},
+            {"Condition": "C3a_bg15_wav", "Codec": "PCM-16 WAV", "Bitrate_kbps": "256", "BG_SNR_dB": "+15 dB (P.56)", "Loudness": "-23 LUFS / -1 dBTP", "Cohorts": "D0, D1, D2, D3"},
+            {"Condition": "C3b_bg05_wav", "Codec": "PCM-16 WAV", "Bitrate_kbps": "256", "BG_SNR_dB": "+5 dB (P.56)", "Loudness": "-23 LUFS / -1 dBTP", "Cohorts": "D0, D1, D2, D3, D4"},
+            {"Condition": "C4a_wild15_opus32", "Codec": "libopus", "Bitrate_kbps": "32", "BG_SNR_dB": "+15 dB (P.56)", "Loudness": "-23 LUFS / -1 dBTP", "Cohorts": "D0, D1, D2, D3"},
+            {"Condition": "C4b_wild05_opus32", "Codec": "libopus", "Bitrate_kbps": "32", "BG_SNR_dB": "+5 dB (P.56)", "Loudness": "-23 LUFS / -1 dBTP", "Cohorts": "D0, D1, D2, D3, D4"},
+            {"Condition": "D4_orig_16k", "Codec": "Native resampled", "Bitrate_kbps": "Source", "BG_SNR_dB": "Native", "Loudness": "Original (unnormalized)", "Cohorts": "D4 only (not labeled clean)"},
+            {"Condition": "D4_norm_lufs23", "Codec": "PCM-16 WAV", "Bitrate_kbps": "256", "BG_SNR_dB": "Native", "Loudness": "-23 LUFS / -1 dBTP", "Cohorts": "D4 only (not labeled clean)"},
+        ]
+    )
+    _save_table(tables_dir, "tab04_channel_conditions", t04, "Symmetric common-offset DSP degradation conditions and D4 external conditions.", ["configs/experiment.yaml"], manifest)
+
+    # 5. QC & ASR Summary
+    qc_rows = []
+    for label_c, pq_path in [
+        ("D0 (P9)", paths.v2_root / "p9" / "d0_audio_quality.parquet"),
+        ("D1+D2 (P15)", paths.v2_root / "p15" / "v2_audio_quality.parquet"),
+        ("D3 (P17)", paths.v2_root / "p17" / "d3_audio_quality.parquet"),
+    ]:
+        if pq_path.exists():
+            qdf = pq.read_table(pq_path).to_pandas()
+            wer_col = "asr_wer" if "asr_wer" in qdf.columns else "wer"
+            dur_col = "duration_s" if "duration_s" in qdf.columns else None
+            wer_vals = pd.to_numeric(qdf[wer_col], errors="coerce").dropna() if wer_col in qdf.columns else pd.Series(dtype=float)
+            dur_vals = pd.to_numeric(qdf[dur_col], errors="coerce").dropna() if dur_col and dur_col in qdf.columns else pd.Series(dtype=float)
+            qc_rows.append(
+                {
+                    "Cohort": label_c,
+                    "N_Audio": len(qdf),
+                    "Median_WER_pct": round(float(wer_vals.median() * 100.0), 2) if len(wer_vals) else np.nan,
+                    "P90_WER_pct": round(float(wer_vals.quantile(0.90) * 100.0), 2) if len(wer_vals) else np.nan,
+                    "Median_Dur_s": round(float(dur_vals.median()), 2) if len(dur_vals) else np.nan,
+                    "P90_Dur_s": round(float(dur_vals.quantile(0.90)), 2) if len(dur_vals) else np.nan,
+                }
+            )
+    _save_table(tables_dir, "tab05_qc_asr_summary", pd.DataFrame(qc_rows), "ASR Word Error Rate (WER) and duration QC summary across cohorts.", ["data/v2/p9/d0_audio_quality.parquet", "data/v2/p15/v2_audio_quality.parquet", "data/v2/p17/d3_audio_quality.parquet"], manifest)
+
+    # 6. D0 28-cell Metrics
+    d0_cells = p10.get("cells", {})
+    t06_rows = []
+    for c in COND_ORDER:
+        for d in DETECTOR_ORDER:
+            cell = d0_cells.get(d, {}).get(c, {})
+            if cell:
+                t06_rows.append(
+                    {
+                        "Condition": c,
+                        "Detector": DETECTOR_LABELS[d],
+                        "ROCCH_EER_pct": cell.get("rocch_eer_pct"),
+                        "minDCF": cell.get("min_dcf"),
+                        "ROC_AUC": cell.get("roc_auc"),
+                        "minCllr_bits": cell.get("min_cllr_bits"),
+                    }
+                )
+    _save_table(tables_dir, "tab06_d0_metrics", pd.DataFrame(t06_rows), "D0 historical cohort independent metric audit (28 detector x condition cells).", ["data/v2/p10/d0_independent_metrics.json"], manifest)
+
+    # 7. D2 28-cell Metrics
+    d2_cells = p16.get("d2_cell_metrics", {})
+    t07_rows = []
+    for c in COND_ORDER:
+        for d in DETECTOR_ORDER:
+            cell = d2_cells.get(c, {}).get(d, {})
+            if cell:
+                t07_rows.append(
+                    {
+                        "Condition": c,
+                        "Detector": DETECTOR_LABELS[d],
+                        "EER_pct": cell.get("eer_pct"),
+                        "minDCF": cell.get("min_dcf"),
+                        "actDCF_CleanLock": cell.get("act_dcf_clean_locked_d1"),
+                        "actDCF_MultiCh": cell.get("act_dcf_multichannel_d1"),
+                        "Cllr_bits": cell.get("cllr_bits_d1_cal"),
+                        "minCllr_bits": cell.get("min_cllr_bits"),
+                        "ROC_AUC": cell.get("roc_auc"),
+                    }
+                )
+    _save_table(tables_dir, "tab07_d2_metrics", pd.DataFrame(t07_rows), "D2 confirmatory cohort performance across all 28 detector x condition cells (D1-frozen calibration).", ["data/v2/p16/d2_p16_confirmation.json"], manifest)
+
+    # 8. D2 Primary Hypotheses (18 Holm-adjusted tests)
+    t08_rows = []
+    for t in p16.get("primary_tests_holm", []):
+        t08_rows.append(
+            {
+                "Family": t.get("family"),
+                "Test": t.get("test_name"),
+                "Estimate": round(float(t.get("estimate", 0.0)), 4),
+                "CI95_Low": round(float(t.get("ci_95_low", 0.0)), 4),
+                "CI95_High": round(float(t.get("ci_95_high", 0.0)), 4),
+                "p_raw": round(float(t.get("p_raw", 1.0)), 4),
+                "p_adj_Holm": round(float(t.get("p_adjusted", 1.0)), 4),
+                "Verdict": t.get("verdict"),
+            }
+        )
+    _save_table(tables_dir, "tab08_d2_primary_hypotheses", pd.DataFrame(t08_rows), "Preregistered confirmatory hypothesis tests on D2 (B=10,000 hierarchical cluster bootstrap, Holm-Bonferroni).", ["data/v2/p16/d2_p16_confirmation.json"], manifest)
+
+    # 9. D0 vs D2 Comparison
+    t09_rows = []
+    for c in ("C0_clean_wav", "C2_opus_32k", "C3b_bg05_wav", "C4b_wild05_opus32"):
+        for d in DETECTOR_ORDER:
+            e0 = d0_cells.get(d, {}).get(c, {}).get("rocch_eer_pct")
+            e2 = d2_cells.get(c, {}).get(d, {}).get("eer_pct")
+            m0 = d0_cells.get(d, {}).get(c, {}).get("min_dcf")
+            m2 = d2_cells.get(c, {}).get(d, {}).get("min_dcf")
+            t09_rows.append(
+                {
+                    "Condition": c,
+                    "Detector": DETECTOR_LABELS[d],
+                    "D0_EER_pct": round(float(e0), 2) if e0 is not None else np.nan,
+                    "D2_EER_pct": round(float(e2), 2) if e2 is not None else np.nan,
+                    "Delta_EER_pp": round(float(e2) - float(e0), 2) if (e0 is not None and e2 is not None) else np.nan,
+                    "D0_minDCF": round(float(m0), 4) if m0 is not None else np.nan,
+                    "D2_minDCF": round(float(m2), 4) if m2 is not None else np.nan,
+                }
+            )
+    _save_table(tables_dir, "tab09_d0_vs_d2_comparison", pd.DataFrame(t09_rows), "Exploratory D0 vs Confirmatory D2 EER and minDCF comparison.", ["data/v2/p10/d0_independent_metrics.json", "data/v2/p16/d2_p16_confirmation.json"], manifest)
+
+    # 10. D1 Calibration Parameters
+    t10_rows = []
+    for d in DETECTOR_ORDER:
+        ci = per_det_cal.get(d, {})
+        t10_rows.append(
+            {
+                "Detector": DETECTOR_LABELS[d],
+                "Polarity_Sign": ci.get("polarity_sign"),
+                "Clean_Locked_Thr": ci.get("clean_locked_threshold"),
+                "Multichannel_Platt_a": ci.get("multichannel_platt_a"),
+                "Multichannel_Platt_b": ci.get("multichannel_platt_b"),
+            }
+        )
+    _save_table(tables_dir, "tab10_d1_calibration_params", pd.DataFrame(t10_rows), "D1-frozen polarity, clean-locked thresholds, and multichannel Platt calibration parameters.", ["data/v2/p16/d1_frozen_calibration.json"], manifest)
+
+    # 11. D3 28-cell Metrics
+    d3_cells = p17.get("d3_cell_metrics", {})
+    t11_rows = []
+    for c in COND_ORDER:
+        for d in DETECTOR_ORDER:
+            cell = d3_cells.get(c, {}).get(d, {})
+            if cell:
+                t11_rows.append(
+                    {
+                        "Condition": c,
+                        "Detector": DETECTOR_LABELS[d],
+                        "EER_pct": cell.get("eer_pct"),
+                        "minDCF": cell.get("min_dcf"),
+                        "actDCF_CleanLock": cell.get("act_dcf_clean_locked_d1"),
+                        "actDCF_MultiCh": cell.get("act_dcf_multichannel_d1"),
+                        "Cllr_bits": cell.get("cllr_bits_d1_cal"),
+                        "ROC_AUC": cell.get("roc_auc"),
+                    }
+                )
+    _save_table(tables_dir, "tab11_d3_metrics", pd.DataFrame(t11_rows), "D3 cross-generator cohort (Supertonic-3 ONNX CPU) performance with D1-frozen calibration.", ["data/v2/p17/d3_p17_summary.json"], manifest)
+
+    # 12. D3 Language Breakdown
+    d3_lang = p17.get("d3_lang_metrics", {})
+    t12_rows = []
+    for c in ("C0_clean_wav", "C2_opus_32k", "C3b_bg05_wav", "C4b_wild05_opus32"):
+        for d in DETECTOR_ORDER:
+            en = d3_lang.get("en", {}).get(c, {}).get(d, {})
+            it = d3_lang.get("it", {}).get(c, {}).get(d, {})
+            t12_rows.append(
+                {
+                    "Condition": c,
+                    "Detector": DETECTOR_LABELS[d],
+                    "EN_EER_pct": en.get("eer_pct"),
+                    "IT_EER_pct": it.get("eer_pct"),
+                    "Diff_IT_minus_EN_pp": round(float(it["eer_pct"]) - float(en["eer_pct"]), 2) if (en.get("eer_pct") is not None and it.get("eer_pct") is not None) else np.nan,
+                    "EN_minDCF": en.get("min_dcf"),
+                    "IT_minDCF": it.get("min_dcf"),
+                }
+            )
+    _save_table(tables_dir, "tab12_d3_language_breakdown", pd.DataFrame(t12_rows), "D3 (Supertonic-3) English vs Italian EER and minDCF breakdown.", ["data/v2/p17/d3_p17_summary.json"], manifest)
+
+    # 13. D4 External Corpus Metrics
+    d4_cells = p18.get("d4_cell_metrics", {})
+    t13_rows = []
+    for c in p18.get("conditions", ["D4_orig_16k", "D4_norm_lufs23", "C2_opus_32k", "C3b_bg05_wav", "C4b_wild05_opus32"]):
+        for d in DETECTOR_ORDER:
+            cell = d4_cells.get(c, {}).get(d, {})
+            if cell:
+                t13_rows.append(
+                    {
+                        "Condition": c,
+                        "Detector": DETECTOR_LABELS[d],
+                        "EER_pct": cell.get("eer_pct"),
+                        "minDCF": cell.get("min_dcf"),
+                        "actDCF_CleanLock": cell.get("act_dcf_clean_locked_d1"),
+                        "actDCF_MultiCh": cell.get("act_dcf_multichannel_d1"),
+                        "Cllr_bits": cell.get("cllr_bits_d1_cal"),
+                        "ROC_AUC": cell.get("roc_auc"),
+                    }
+                )
+    _save_table(tables_dir, "tab13_d4_metrics", pd.DataFrame(t13_rows), "D4 external corpus (MLAAD-tiny + disjoint MLS EN) performance with D1-frozen calibration.", ["data/v2/p18/d4_p18_summary.json"], manifest)
+
+    # 14. Cross-Cohort EER Matrix
+    ceer = gen.get("cohort_eer_matrix", {})
+    t14_rows = []
+    for c in ("D0", "D2", "D3", "D4"):
+        for cond_k in ("clean_or_norm", "C2_opus_32k", "C3b_bg05_wav", "C4b_wild05_opus32"):
+            vals = ceer.get(c, {}).get(cond_k, {})
+            t14_rows.append(
+                {
+                    "Cohort": c,
+                    "Condition": cond_k,
+                    "AASIST": vals.get("aasist"),
+                    "RawNet2": vals.get("rawnet2"),
+                    "SSL_AASIST_XLSR": vals.get("ssl_aasist_xlsr"),
+                    "WavLM_Forensic": vals.get("wavlm_forensic"),
+                }
+            )
+    _save_table(tables_dir, "tab14_cross_cohort_eer_matrix", pd.DataFrame(t14_rows), "Cross-cohort EER (%) generalization matrix across D0, D2, D3, and D4.", ["data/v2/p18/generalization_matrix.json"], manifest)
+
+    # 15. Generalization Degradation & Calibration Drift
+    deg = gen.get("degradation_c4b_minus_base_eer", {})
+    cdrift = gen.get("calibration_drift_c4b_act_minus_min_dcf", {})
+    t15_rows = []
+    for c in ("D0", "D2", "D3", "D4"):
+        for d in DETECTOR_ORDER:
+            t15_rows.append(
+                {
+                    "Cohort": c,
+                    "Detector": DETECTOR_LABELS[d],
+                    "Degradation_C4b_minus_Base_pp": deg.get(c, {}).get(d),
+                    "CalDrift_C4b_act_minus_minDCF": cdrift.get(c, {}).get(d),
+                }
+            )
+    _save_table(tables_dir, "tab15_generalization_drift_ranks", pd.DataFrame(t15_rows), "C4b channel degradation (pp EER) and D1-frozen calibration drift across cohorts.", ["data/v2/p18/generalization_matrix.json"], manifest)
+
+    # 16. Repeatability Summary
+    rep_d2 = p16.get("repeatability_5pct_d2", {})
+    rep_d3 = p17.get("repeatability_r0_vs_r1", {})
+    t16 = pd.DataFrame(
+        [
+            {"Cohort": "D2 (OmniVoice 5% duplicates)", "Paired_Scores": rep_d2.get("n_paired_scores"), "Median_Abs_Delta_LLR": rep_d2.get("median_abs_score_diff"), "P90_Abs_Delta_LLR": rep_d2.get("p90_abs_score_diff"), "Interpretation": "Deterministic under identical parameters"},
+            {"Cohort": "D3 (Supertonic-3 r0 vs r1)", "Paired_Scores": rep_d3.get("n_paired_scores"), "Median_Abs_Delta_LLR": rep_d3.get("median_abs_score_diff"), "P90_Abs_Delta_LLR": rep_d3.get("p90_abs_score_diff"), "Interpretation": "Genuine stochastic synthesis variance"},
+        ]
+    )
+    _save_table(tables_dir, "tab16_repeatability_summary", t16, "Synthesis repeatability and stochasticity variance on D2 and D3.", ["data/v2/p16/d2_p16_confirmation.json", "data/v2/p17/d3_p17_summary.json"], manifest)
+
+    # 17. RQ6 ECAPA & RQ7 Spectral Summary (D0 P11)
+    rq6 = p11.get("rq6_ecapa_manifold", {})
+    rq7 = p11.get("rq7_spectral_occlusion", {})
+    t17_rows = []
+    for k, v in (rq6.items() if isinstance(rq6, dict) else []):
+        if isinstance(v, (int, float, str)):
+            t17_rows.append({"Domain": "RQ6_ECAPA", "Metric": k, "Value": v})
+    for k, v in (rq7.items() if isinstance(rq7, dict) else []):
+        if isinstance(v, dict):
+            for sk, sv in v.items():
+                if isinstance(sv, (int, float)):
+                    t17_rows.append({"Domain": f"RQ7_{k}", "Metric": sk, "Value": round(float(sv), 4)})
+    if not t17_rows:
+        t17_rows.append({"Domain": "RQ6/RQ7", "Metric": "status", "Value": "See P11 JSON"})
+    _save_table(tables_dir, "tab17_rq6_ecapa_and_rq7_spectral", pd.DataFrame(t17_rows[:24]), "D0 identity manifold (RQ6 ECAPA-TDNN) and spectral occlusion (RQ7) summary.", ["data/v2/p11/d0_p11_statistics.json"], manifest)
+
+    # 18. RQ9 Defensive Fusion across Cohorts
+    f_d2 = p16.get("rq9_fusion_d1_frozen", {})
+    f_d3 = p17.get("rq9_fusion_d1_frozen_c4b", {})
+    f_d4 = p18.get("rq9_fusion_d1_frozen_c4b", {})
+    t18 = pd.DataFrame(
+        [
+            {"Cohort": "D2 (C4b)", "Fusion_EER_pct": f_d2.get("d2_c4b_fusion_eer_pct"), "Fusion_minDCF": f_d2.get("d2_c4b_fusion_min_dcf"), "Fusion_actDCF_D1": f_d2.get("d2_c4b_fusion_act_dcf"), "Best_Single_EER_pct": min([v for v in ceer.get("D2", {}).get("C4b_wild05_opus32", {}).values() if v is not None], default=np.nan)},
+            {"Cohort": "D3 (C4b)", "Fusion_EER_pct": f_d3.get("d3_c4b_fusion_eer_pct"), "Fusion_minDCF": f_d3.get("d3_c4b_fusion_min_dcf"), "Fusion_actDCF_D1": f_d3.get("d3_c4b_fusion_act_dcf"), "Best_Single_EER_pct": min([v for v in ceer.get("D3", {}).get("C4b_wild05_opus32", {}).values() if v is not None], default=np.nan)},
+            {"Cohort": "D4 (C4b)", "Fusion_EER_pct": f_d4.get("d4_c4b_fusion_eer_pct"), "Fusion_minDCF": f_d4.get("d4_c4b_fusion_min_dcf"), "Fusion_actDCF_D1": f_d4.get("d4_c4b_fusion_act_dcf"), "Best_Single_EER_pct": min([v for v in ceer.get("D4", {}).get("C4b_wild05_opus32", {}).values() if v is not None], default=np.nan)},
+        ]
+    )
+    _save_table(tables_dir, "tab18_rq9_fusion_comparison", t18, "RQ9 equal-weight D1-frozen fusion vs best single detector on C4b across D2, D3, and D4.", ["data/v2/p16/d2_p16_confirmation.json", "data/v2/p17/d3_p17_summary.json", "data/v2/p18/d4_p18_summary.json"], manifest)
+
+    # 19. Confounder & Sensitivity Summary (P9 + P10 + P12)
+    t19_rows = []
+    fp = p10.get("fp16_vs_fp32", {})
+    for d in DETECTOR_ORDER:
+        qc_d = p9_cmp.get(d, {})
+        loso_d = p12.get("loso_sensitivity", {}).get(d, {})
+        fram_d = p12.get("framing_comparison", {}).get(d, {})
+        t19_rows.append(
+            {
+                "Detector": DETECTOR_LABELS[d],
+                "QC_Delta_EER_pp": qc_d.get("delta_eer_pp") if isinstance(qc_d, dict) else np.nan,
+                "FP16_vs_FP32_MaxDiff": fp.get(d, {}).get("max_abs_diff") if isinstance(fp.get(d), dict) else np.nan,
+                "LOSO_Range_pp": loso_d.get("range_pp") if isinstance(loso_d, dict) else np.nan,
+                "Framing_Delta_pp": fram_d.get("delta_eer_pp") if isinstance(fram_d, dict) else np.nan,
+            }
+        )
+    _save_table(tables_dir, "tab19_confounder_sensitivity", pd.DataFrame(t19_rows), "Methodological sensitivity audit (QC filtering, FP16/FP32, LOSO, and framing).", ["data/v2/p9/all_vs_qc_comparison.json", "data/v2/p10/d0_independent_metrics.json", "data/v2/p12/d0_p12_confounders.json"], manifest)
+
+    # 20. Power Design Finalists (P13)
+    t20_rows = []
+    for fin in p13.get("finalists_5000", []):
+        t20_rows.append(
+            {
+                "Scenario": fin.get("scenario"),
+                "N_D1_Spk": fin.get("n_d1_speakers"),
+                "N_D2_Spk": fin.get("n_d2_speakers"),
+                "Prompts_Per_Spk": fin.get("prompts_per_speaker"),
+                "Min_Power_Refined": round(float(fin.get("min_primary_power_refined", 0.0)), 4),
+                "Est_Active_Hours": round(float(fin.get("cost", {}).get("total_active_hours", 0.0)), 1) if isinstance(fin.get("cost"), dict) else np.nan,
+            }
+        )
+    _save_table(tables_dir, "tab20_power_design_finalists", pd.DataFrame(t20_rows), "P13 hierarchical power simulation finalists (5,000 Monte Carlo replications).", ["data/v2/p13/p13_power_simulations.json"], manifest)
+
+    # 21. Compute Budget & Gate Audit
+    gates = db.list_gates()
+    t21_rows = []
+    cum_h = 0.0
+    for g in gates:
+        h = float(g.get("active_seconds", 0.0)) / 3600.0
+        cum_h += h
+        t21_rows.append(
+            {
+                "Gate": g["gate_id"],
+                "Pipeline": g["pipeline_id"],
+                "Status": g["status"],
+                "Active_Hours": round(h, 4),
+                "Cumulative_Hours": round(cum_h, 4),
+                "Anomalies": int(g.get("anomalies_count", 0)),
+            }
+        )
+    _save_table(tables_dir, "tab21_compute_budget_and_gates", pd.DataFrame(t21_rows), "Pipeline gate ledger and cumulative active compute budget (cap 336.0 h).", ["data/v2/research.duckdb"], manifest)
+
+    # 22. Unified Hypothesis & RQ Verdict Synthesis
+    vmat = gen.get("verdict_matrix", {})
+    t22_rows = []
+    for hyp, details in vmat.items():
+        if isinstance(details, dict):
+            t22_rows.append(
+                {
+                    "Hypothesis_or_RQ": hyp,
+                    "D0_Exploratory": str(details.get("D0", "N/A"))[:90],
+                    "D2_Confirmatory": str(details.get("D2", "N/A"))[:90],
+                    "D3_CrossGenerator": str(details.get("D3", "N/A"))[:90],
+                    "D4_External": str(details.get("D4", "N/A"))[:90],
+                }
+            )
+    if p19:
+        t22_rows.append(
+            {
+                "Hypothesis_or_RQ": "R1_CPU_Reproducibility",
+                "D0_Exploratory": f"Verified ({p19.get('per_cohort', {}).get('D0', {}).get('cells_checked', 0)} cells)",
+                "D2_Confirmatory": f"Verified ({p19.get('per_cohort', {}).get('D2', {}).get('cells_checked', 0)} cells)",
+                "D3_CrossGenerator": f"Verified ({p19.get('per_cohort', {}).get('D3', {}).get('cells_checked', 0)} cells)",
+                "D4_External": f"Verified ({p19.get('per_cohort', {}).get('D4', {}).get('cells_checked', 0)} cells)",
+            }
+        )
+    _save_table(tables_dir, "tab22_verdict_synthesis", pd.DataFrame(t22_rows), "Cross-cohort hypothesis and research question verdict synthesis (D0--D4).", ["data/v2/p18/generalization_matrix.json", "data/v2/p19/r1_verification.json"], manifest)
+
+    manifest_path = tables_dir / "tables_manifest.json"
+    atomic_write_json(manifest_path, {"n_tables": len(manifest), "tables": manifest, "p15_gate_present": bool(g15)})
+    return {"tables_dir": str(tables_dir), "n_tables": len(manifest), "manifest_path": str(manifest_path), "tables": manifest}

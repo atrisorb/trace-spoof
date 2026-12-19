@@ -1,17 +1,24 @@
 cff-version: 1.2.0
-title: "TRACE-Spoof: Auditing Speech Deepfake Detectors Across Diffusion Trajectories, Phantom Voice Design, and In-the-Wild Opus Channels"
-message: "If you use TRACE-Spoof or the tracespoof auditing toolkit in your research, please cite this work."
-type: software
-version: "0.1.0"
-date-released: "2026-12-16"
-license: Apache-2.0
+message: "If you use TRACE-Spoof 2.0 (benchmark, toolkit, or scientific reports), please cite this work."
+title: "TRACE-Spoof 2.0: Preregistered Confirmatory, Cross-Generator, and External-Corpus Evaluation of Audio Deepfake Detectors"
+version: "2.0"
+date-released: "2026-12-19"
+license: "MIT"
 keywords:
-  - speech anti-spoofing
-  - audio deepfake detection
-  - diffusion TTS
-  - phantom speakers
-  - opus codec
-  - audio forensics
+  - audio-deepfake-detection
+  - anti-spoofing
+  - speech-forensics
+  - preregistered-benchmark
+  - reproducibility
+  - opus-codec
+  - cross-generator-generalization
 authors:
-  - family-names: Sorbello
-    given-names: Adriano
+  - family-names: "Sorbello"
+    given-names: "Adriano"
+repository-code: "https://github.com/adrianosorbello/trace-spoof"
+abstract: >-
+  TRACE-Spoof 2.0 is a preregistered, rights-first, multi-cohort evaluation of four open-weight
+  audio deepfake detectors (AASIST, RawNet2, SSL-AASIST XLS-R, WavLM-Forensic) across five cohorts
+  (D0 historical exploratory, D1 calibration lock, D2 confirmatory blinded Scenario B, D3 Supertonic-3
+  cross-generator, and D4 external MLAAD-tiny + disjoint MLS English). Proposed release versions:
+  benchmark 2.0, toolkit 1.0.0, report 2.0, Open 1.0.
