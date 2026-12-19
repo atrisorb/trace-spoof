@@ -1,7 +1,8 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[margin=2.1cm]{geometry}
 \usepackage[italian]{babel}
-\usepackage{booktabs,graphicx,hyperref,xcolor,longtable,tabularx,array,adjustbox,placeins}
+\usepackage{booktabs,graphicx,xcolor,longtable,tabularx,array,adjustbox,placeins}
+\usepackage{hyperref}
 \sloppy
 \hypersetup{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black}
 \title{\textbf{TRACE-Spoof 2.0 — Sintesi Esecutiva in Italiano}\\ \large Livello di Completamento L4 + Predisposizione L5 (Benchmark v2.0 / Rapporto v2.0)}
@@ -12,7 +13,7 @@
 \maketitle
 
 \section*{Quadro Generale}
-\textbf{TRACE-Spoof 2.0} valuta in modo preregistrato, trasparente e conforme ai diritti quattro detector open-weight di audio deepfake (\texttt{AASIST}, \texttt{RawNet2}, \texttt{SSL-AASIST (XLS-R)}, \texttt{WavLM-Forensic}) su \textbf{136.416 score} distribuiti in cinque coorti: storico esplorativo \texttt{D0}, calibrazione \texttt{D1}, conferma cieca \texttt{D2} (Scenario B, 48 parlanti, 576 frasi, 0 nuovi cloni), secondo generatore \texttt{D3} (\texttt{Supertonic-3} ONNX CPU) e corpus esterno \texttt{D4} (\texttt{mueller91/MLAAD-tiny}, 64 generatori EN + MLS disgiunto). L'intero programma \`e stato eseguito su workstation locale (\texttt{GTX 1650 4 GiB}) ben entro il tetto di 336 ore attive.
+\textbf{TRACE-Spoof 2.0} valuta in modo preregistrato, trasparente e conforme ai diritti quattro detector open-weight di audio deepfake (\texttt{AASIST}, \texttt{RawNet2}, \texttt{SSL-AASIST (XLS-R)}, \texttt{WavLM-Forensic}) su \textbf{219.632 score} distribuiti in cinque coorti: storico esplorativo \texttt{D0}, calibrazione \texttt{D1}, conferma cieca \texttt{D2} (Scenario B, 48 parlanti, 576 frasi, 0 nuovi cloni), secondo generatore \texttt{D3} (\texttt{Supertonic-3} ONNX CPU) e corpus esterno \texttt{D4} (\texttt{mueller91/MLAAD-tiny}, 64 generatori EN + MLS disgiunto). L'intero programma \`e stato eseguito su workstation locale (\texttt{GTX 1650 4 GiB}) ben entro il tetto di 336 ore attive.
 
 \begin{figure}[htbp]
 \centering
@@ -27,21 +28,21 @@
 \begin{itemize}
 \item \textbf{Risposta}: CONFERMATA per i detector SSL; EQUIVALENTE per RawNet2; INCONCLUSIVA per AASIST.
 \item \textbf{Effetto osservato}: SSL-AASIST +8.91 pp EER; WavLM-Forensic +6.21 pp EER; RawNet2 +0.37 pp; AASIST +1.18 pp.
-\item \textbf{Intervallo di confidenza (95\%) e p-value}: SSL-AASIST [+7.04, +10.89] pp (p\_adj=0.0018); WavLM [+4.44, +8.02] pp (p\_adj=0.0018); RawNet2 entro +/-3 pp.
+\item \textbf{Intervallo di confidenza (95\%) e p-value}: SSL-AASIST [+5.58, +11.47] pp (p\_adj=0.0018). WavLM [+3.52, +9.11] pp (p\_adj=0.0018). RawNet2 entro ±3 pp.
 \item \textbf{Numerosit\`a}: D2: 48 parlanti, 576 frasi (B=10,000 bootstrap a cluster).
 \item \textbf{Replica tra coorti}: Coerente con D0 esplorativo; non applicabile a D3 (Supertonic-3 fisso a 8 step) e D4 (multi-generatore).
-\item \textbf{Applicabilit\`a operativa}: Aumentare gli step di diffusione elude i modelli SSL su audio pulito ma non inganna RawNet2.
+\item \textbf{Applicabilit\`a operativa}: Su audio pulito l’EER cresce per entrambi i modelli SSL e resta entro il margine di equivalenza per RawNet2.
 \item \textbf{Questioni aperte}: Verificare l'effetto degli step anche su altri generatori flow-matching open-weight.
 \end{itemize}
 
 \subsection*{H2 — Origine della voce sintetica (Designed vs Cloned)}
 \begin{itemize}
 \item \textbf{Risposta}: DELIMITATA ALLO STORICO D0 (Scenario B preregistrato: zero nuovi cloni senza consenso esplicito).
-\item \textbf{Effetto osservato}: Differenze esplorative documentate solo sui 4 parlanti storici di D0 (fascia Restricted).
+\item \textbf{Effetto osservato}: Differenze esplorative documentate solo nella coorte storica D0 (fascia Restricted).
 \item \textbf{Intervallo di confidenza (95\%) e p-value}: Analisi esplorativa D0 (P11); nessun test confermativo su D2 per vincolo etico/legale.
-\item \textbf{Numerosit\`a}: D0 storico: 4 parlanti, 528 master; D2: 0 cloni (Scenario B).
+\item \textbf{Numerosit\`a}: D0 storico: 20 parlanti, 3500 master; D2: 0 cloni (Scenario B).
 \item \textbf{Replica tra coorti}: Non replicabile senza raccolta dedicata con EXPLICIT\_CONSENT.
-\item \textbf{Applicabilit\`a operativa}: Non estrapolare a scenari di voice cloning ad alta fedelta senza consenso e dati dedicati.
+\item \textbf{Applicabilit\`a operativa}: Non estrapolare a scenari di voice cloning ad alta fedeltà senza consenso e dati dedicati.
 \item \textbf{Questioni aperte}: Raccogliere un corpus confermativo con consenso esplicito scritto dei parlanti (Scenario A).
 \end{itemize}
 
@@ -51,41 +52,41 @@
 \item \textbf{Effetto osservato}: AASIST +2.93 pp EER; SSL-AASIST +0.0891 minDCF; RawNet2 -21.24 pp EER (saturazione).
 \item \textbf{Intervallo di confidenza (95\%) e p-value}: AASIST p\_adj=0.0209; SSL-AASIST minDCF p\_adj=0.0018; RawNet2 p\_adj=0.0018.
 \item \textbf{Numerosit\`a}: D2: 48 parlanti, 576 frasi, 7 canali a offset comune.
-\item \textbf{Replica tra coorti}: Degrado severo confermato anche in D3 e D4 su C4b.
-\item \textbf{Applicabilit\`a operativa}: Testare rumore e codec separatamente sottostima il degrado operativo reale su canali VoIP/messaging.
+\item \textbf{Replica tra coorti}: Su D4 la variazione di EER rispetto alla base normalizzata cambia segno tra detector.
+\item \textbf{Applicabilit\`a operativa}: Misurare anche l’effetto congiunto di rumore e codec, che varia tra detector.
 \item \textbf{Questioni aperte}: Estendere a codec neurali (EnCodec, Lyra) e riverbero ambientale.
 \end{itemize}
 
 \subsection*{H4 — Robustezza relativa su C3b/C4b e Generalizzazione (D2 vs D3 vs D4)}
 \begin{itemize}
-\item \textbf{Risposta}: CONTRARIA a D0 su D2 (RawNet2 supera WavLM), ma INVERSIONE TOTALE DI RANKING tra D2, D3 e D4 (tre vincitori diversi).
+\item \textbf{Risposta}: RawNet2 supera WavLM su D0 e D2, contrariamente all’ipotesi H4. Su C4b il primo posto cambia tra D2, D3 e D4.
 \item \textbf{Effetto osservato}: D2 C4b: RawNet2 22.49\% (\#1) vs WavLM 43.05\%; D3 C4b: SSL-AASIST 28.29\% (\#1) vs RawNet2 36.42\%; D4 C4b: WavLM 33.73\% (\#1) vs RawNet2 37.11\% vs SSL-AASIST 42.34\%.
 \item \textbf{Intervallo di confidenza (95\%) e p-value}: Su D2: RawNet2 vs WavLM -20.56 pp su C4b (p\_adj=0.0018). Inversione netta su D3 e D4.
-\item \textbf{Numerosit\`a}: D2 (67,704 score), D3 Supertonic-3 (17920 score), D4 MLAAD-tiny (994 master, 64 generatori).
+\item \textbf{Numerosit\`a}: D2 (67032 score), D3 Supertonic-3 (17920 score), D4 MLAAD-tiny (994 master, 64 generatori).
 \item \textbf{Replica tra coorti}: Il ranking di un singolo generatore NON generalizza a generatori diversi.
-\item \textbf{Applicabilit\`a operativa}: Nessun singolo detector domina universalmente; SSL-AASIST offre la migliore generalizzazione cross-generatore.
+\item \textbf{Applicabilit\`a operativa}: Su C4b il detector con l’EER più basso cambia tra D2, D3 e D4.
 \item \textbf{Questioni aperte}: Valutare ensemble adattivi al canale e fine-tuning multi-generatore.
 \end{itemize}
 
 \subsection*{RQ5 \& RQ9 — Calibrazione congelata su D1 e Fusione Difensiva}
 \begin{itemize}
 \item \textbf{Risposta}: Forte deriva di calibrazione sotto Opus per RawNet2 (actDCF 1.66-1.77); fusione equipesata non batte il miglior singolo su C4b.
-\item \textbf{Effetto osservato}: RawNet2 subisce uno shift di soglia severo con codec Opus; SSL-AASIST mantiene actDCF piu contenuto (0.95 su D3 C4b).
+\item \textbf{Effetto osservato}: RawNet2 subisce uno shift di soglia severo con codec Opus; SSL-AASIST mantiene actDCF più contenuto (0.95 su D3 C4b).
 \item \textbf{Intervallo di confidenza (95\%) e p-value}: Calibrazione Platt congelata su D1 (N=12 parlanti) senza alcuna ricalibrazione su D2/D3/D4.
 \item \textbf{Numerosit\`a}: Valutata su 100\% delle celle D2 (28), D3 (28) e D4 (20).
 \item \textbf{Replica tra coorti}: Deriva di calibrazione confermata su tutte e tre le coorti prospettiche/esterne.
-\item \textbf{Applicabilit\`a operativa}: L'EER da solo e fuorviante in produzione: servono soglie calibrate per canale o detector di canale.
-\item \textbf{Questioni aperte}: Sviluppare calibrazione condizionata al codec/SNR e fusione pesata per affidabilita.
+\item \textbf{Applicabilit\`a operativa}: L'EER da solo è fuorviante in produzione: servono soglie calibrate per canale o detector di canale.
+\item \textbf{Questioni aperte}: Sviluppare calibrazione condizionata al codec/SNR e fusione pesata per affidabilità.
 \end{itemize}
 
-\subsection*{RQ6, RQ7, RQ8 \& R1-R4 — Forensica, Ripetibilita e Riproducibilita}
+\subsection*{RQ6, RQ7, RQ8 \& R1-R4 — Forensica, Ripetibilità e Riproducibilità}
 \begin{itemize}
-\item \textbf{Risposta}: OmniVoice e deterministico (delta=0.0); Supertonic-3 e stocastico (mediana |delta|=0.36); R1 CPU verificato su 104 celle.
+\item \textbf{Risposta}: OmniVoice è deterministico (delta=0.0); Supertonic-3 è stocastico (mediana |delta|=0.36); R1 CPU verificato su 104 celle.
 \item \textbf{Effetto osservato}: Errore numerico R1 su CPU <= 0.002 pp EER; 0 perdite di dati riservati nei pacchetti Open/Reproducible.
 \item \textbf{Intervallo di confidenza (95\%) e p-value}: Verifica deterministica R1 su D0, D2, D3, D4 completata con 0 anomalie.
-\item \textbf{Numerosit\`a}: 136,416 score complessivi; 104 celle verificate su CPU; replica indipendente di terzi non ancora eseguita.
+\item \textbf{Numerosit\`a}: 219.632 score complessivi; 104 celle verificate su CPU; replica indipendente di terzi non ancora eseguita.
 \item \textbf{Replica tra coorti}: Validazione esterna dei dati (D4) distinta dalla replica indipendente del codice da parte di terzi.
-\item \textbf{Applicabilit\`a operativa}: Toolkit pronto per audit indipendente su CPU senza GPU ne VoiceStudio.
+\item \textbf{Applicabilit\`a operativa}: Toolkit pronto per audit indipendente su CPU senza GPU né VoiceStudio.
 \item \textbf{Questioni aperte}: Avviare replica indipendente di terzi e deposito DOI Zenodo solo previa autorizzazione esplicita.
 \end{itemize}
 
@@ -99,7 +100,7 @@
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.90\textwidth]{figures/fig18_verdict_synthesis.pdf}
-\caption{Degrado di discriminazione (C4b vs base) e deriva di calibrazione (D1-frozen) su D2, D3 e D4.}
+\caption{Variazione di EER su C4b rispetto a C0 (D2 e D3) o alla base normalizzata (D4) e penalità di calibrazione con soglie fissate su D1.}
 \label{fig:fig18_verdict_synthesis}
 \end{figure}
 

@@ -91,11 +91,11 @@ def _df_to_booktabs(df: pd.DataFrame, caption: str, label: str, *, wide_prose: b
 
     # Wide prose tables (e.g., verdict synthesis) use tabularx with wrapped X columns
     if wide_prose and len(cols) >= 3:
-        col_spec = "l" + "".join(r">{\raggedright\arraybackslash}X" for _ in cols[1:])
+        col_spec = r">{\raggedright\arraybackslash}X" * len(cols)
         lines = [
             r"\begin{table}[htbp]",
             r"\centering",
-            r"\scriptsize",
+            r"\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.35}",
             f"\\caption{{{_tex_escape(caption)}}}",
             f"\\label{{{label}}}",
             f"\\begin{{tabularx}}{{\\textwidth}}{{{col_spec}}}",
@@ -104,7 +104,7 @@ def _df_to_booktabs(df: pd.DataFrame, caption: str, label: str, *, wide_prose: b
             r"\midrule",
         ]
         for _, row in df.iterrows():
-            lines.append(" & ".join(_fmt_cell(row[c]) for c in cols) + r" \\")
+            lines.append(" & ".join(_fmt_cell(row[c]).replace(r"\_", r"\_\allowbreak{}") for c in cols) + r" \\")
         lines.extend([r"\bottomrule", r"\end{tabularx}", r"\end{table}", ""])
         return "\n".join(lines)
 
@@ -156,9 +156,9 @@ def _save_table(
             "caption": caption,
             "rows": len(df),
             "cols": len(df.columns),
-            "csv": str(csv_p),
-            "parquet": str(pq_p),
-            "tex": str(tex_p),
+            "csv": csv_p.relative_to(tables_dir.parents[2]).as_posix(),
+            "parquet": pq_p.relative_to(tables_dir.parents[2]).as_posix(),
+            "tex": tex_p.relative_to(tables_dir.parents[2]).as_posix(),
             "source_files": source_files,
         }
     )
@@ -166,6 +166,47 @@ def _save_table(
 
 def _load_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+INVENTORY_FILES = ("p15/v2", "p17/d3", "p18/d4")
+INVENTORY_SOURCES = ["data/v2/reports/g8_p8.json"] + [
+    f"data/v2/{prefix}_{kind}.parquet"
+    for prefix in INVENTORY_FILES for kind in ("trials", "scores")
+]
+
+
+def cohort_counts(paths: ResearchPaths) -> dict[str, dict[str, int]]:
+    """Count stored rows, including repeats. D3 reuses D2 bona fide scores."""
+    audit = _load_json(paths.v2_reports / "g8_p8.json")["metrics"]["counts"]
+    counts = {"D0": {
+        "Speakers": audit["speakers"],
+        "Masters": sum(audit[f"{kind}_masters"] for kind in ("bonafide", "cloned", "designed")),
+        "Trials": audit["eval_trials"],
+        "Scores": audit["scores"],
+    }}
+    for prefix in INVENTORY_FILES:
+        speaker = "speaker_id" if prefix == "p18/d4" else "local_speaker_id"
+        trials = pd.read_parquet(paths.v2_root / f"{prefix}_trials.parquet",
+                                 columns=["trial_id", "cohort_id", "master_id", "label", speaker])
+        scores = pd.read_parquet(paths.v2_root / f"{prefix}_scores.parquet",
+                                 columns=["trial_id", "detector_id"])
+        by_trial = scores.groupby("trial_id")["detector_id"].nunique()
+        if (not trials.trial_id.is_unique or len(scores) != len(trials) * len(DETECTOR_ORDER)
+                or set(scores.detector_id) != set(DETECTOR_ORDER)
+                or not by_trial.reindex(trials.trial_id).eq(len(DETECTOR_ORDER)).all()):
+            raise ValueError(f"Incomplete or duplicated detector scores in {prefix}")
+        for cohort, group in trials.groupby("cohort_id"):
+            # D4 spoof IDs identify generators, not human speakers.
+            people = group[group.label == "bonafide"] if cohort == "D4" else group
+            counts[cohort] = {
+                "Speakers": people[speaker].nunique(),
+                "Masters": group.master_id.nunique(),
+                "Trials": len(group),
+                "Scores": int(by_trial.loc[group.trial_id].sum()),
+            }
+    if set(counts) != {"D0", "D1", "D2", "D3", "D4"}:
+        raise ValueError("Expected five cohorts for the P20 inventory")
+    return counts
 
 
 def generate_all_tables(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]:
@@ -188,16 +229,17 @@ def generate_all_tables(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]:
     g15 = _load_json(paths.v2_reports / "g15_p15.json")
 
     # 1. Corpus Overview
+    counts = cohort_counts(paths)
     t01 = pd.DataFrame(
         [
-            {"Cohort": "D0", "Role": "Historical Exploratory", "Languages": "EN, IT", "Speakers": 4, "Masters": 528, "Trials": 3696, "Scores": 14784, "Tier": "Restricted (audio) / Reproducible (scores)"},
-            {"Cohort": "D1", "Role": "Calibration & Threshold Lock", "Languages": "EN, IT", "Speakers": 12, "Masters": 576, "Trials": 4032, "Scores": 16128, "Tier": "Reproducible (scores) / Open (C0 Phantom)"},
-            {"Cohort": "D2", "Role": "Confirmatory Blinded (Scenario B)", "Languages": "EN, IT", "Speakers": 48, "Masters": 2418, "Trials": 16926, "Scores": 67704, "Tier": "Reproducible (scores) / Open (C0 Phantom)"},
-            {"Cohort": "D3", "Role": "Cross-Generator (Supertonic-3)", "Languages": "EN, IT", "Speakers": 48, "Masters": int(p17.get("n_synthetic_masters", 640)), "Trials": int(p17.get("n_synthetic_trials", 4480)), "Scores": int(p17.get("n_synthetic_scores", 17920)), "Tier": "Reproducible (scores)"},
-            {"Cohort": "D4", "Role": "External Corpus (MLAAD-tiny + MLS)", "Languages": "EN", "Speakers": 497, "Masters": int(p18.get("n_masters", 994)), "Trials": int(p18.get("n_trials", 4970)), "Scores": int(p18.get("n_scores", 19880)), "Tier": "Restricted (CC-BY-NC audio) / Reproducible (scores)"},
+            {"Cohort": "D0", "Role": "Historical Exploratory", "Languages": "EN, IT", **counts["D0"], "Tier": "Restricted (audio) / Reproducible (scores)"},
+            {"Cohort": "D1", "Role": "Calibration & Threshold Lock", "Languages": "EN, IT", **counts["D1"], "Tier": "Reproducible (scores) / Open (C0 Phantom)"},
+            {"Cohort": "D2", "Role": "Confirmatory Blinded (Scenario B)", "Languages": "EN, IT", **counts["D2"], "Tier": "Reproducible (scores) / Open (C0 Phantom)"},
+            {"Cohort": "D3", "Role": "Cross-Generator (Supertonic-3)", "Languages": "EN, IT", **counts["D3"], "Tier": "Reproducible (scores)"},
+            {"Cohort": "D4", "Role": "External Corpus (MLAAD-tiny + MLS)", "Languages": "EN", **counts["D4"], "Tier": "Restricted (CC-BY-NC audio) / Reproducible (scores)"},
         ]
     )
-    _save_table(tables_dir, "tab01_corpus_overview", t01, "TRACE-Spoof 2.0 cohort inventory across D0--D4.", ["data/v2/reports/g15_p15.json", "data/v2/p17/d3_p17_summary.json", "data/v2/p18/d4_p18_summary.json"], manifest)
+    _save_table(tables_dir, "tab01_corpus_overview", t01, "TRACE-Spoof 2.0 cohort inventory including repeats. D3 counts synthetic items and source speakers. D4 counts bona fide speakers.", INVENTORY_SOURCES, manifest)
 
     # 2. Rights Matrix
     perms = summarize_permissions(db)
@@ -573,7 +615,11 @@ def generate_all_tables(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]:
             act = next((v for k, v in val.items() if "act_dcf" in k), None)
             if eer is not None and act is not None:
                 return f"EER {float(eer):.2f}%, actDCF {float(act):.2f}"
-        return str(val or "N/A")
+        # Normalize legacy P18 prose without modifying the archived run.
+        return (str(val or "N/A")
+                .replace("MLAAD v8", "MLAAD-tiny")
+                .replace("wavlm_forensic favored on D0", "RawNet2 leads on C3b and C4b")
+                .replace("CONTRARY: rawnet2", "Contrary to H4, rawnet2"))
 
     vmat = gen.get("verdict_matrix", {})
     t22_rows = []

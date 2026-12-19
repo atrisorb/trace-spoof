@@ -4,7 +4,7 @@
 
 ## 1. Clean Environment Setup
 ```powershell
-git clone <repo-url>
+git clone https://github.com/atrisorb/trace-spoof.git
 cd trace-spoof
 uv sync --frozen --extra dev
 ```
@@ -46,3 +46,17 @@ Full protocol replication with fresh speakers/prompts is governed by **statistic
    uv run tracespoof research reproduce --from-scores
    ```
 3. If any discrepancy exceeds the tolerances in Section 2, file a structured report using [`docs/DISCREPANCY_TEMPLATE.md`](DISCREPANCY_TEMPLATE.md).
+
+## 3. Rebuilding the v2 reports
+
+The [published reports](../reports/v2/) and [figure manifest](../reports/v2/figures/figures_manifest.json) can be read directly from a checkout. Rebuilding P20 requires the local research database, passed G16–G19 gates and the upstream JSON and Parquet artifacts under `data/v2/`. These inputs are excluded from Git. Install Tectonic and Poppler (`pdfinfo` and `pdftoppm`) on PATH and make the TeX bundle available before an offline build.
+
+```powershell
+uv run tracespoof research report
+uv run tracespoof research verify
+uv run pytest -q
+```
+
+Check the [report manifest](../reports/v2/reports_manifest.json) for three successful builds and positive page counts. The [table manifest](../reports/v2/tables/tables_manifest.json) lists 22 tables. Paths in all three manifests are relative to the repository root. Figure IDs follow the supplement gallery order. The English report numbers figures in reading order.
+
+The inventory combines the G8 audit with P15, P17 and P18 trials and scores. See the [dataset card](DATASET_CARD.md) for counting rules. Figures 7 and 9 show 95% bootstrap intervals and Holm decisions. Figure 17 highlights the lowest EER in each cohort. Figure 18 uses C0 for D2/D3 and loudness-normalized D4 audio as baselines. Its bars show absolute magnitudes on separate scales, with signed values printed in each cell.

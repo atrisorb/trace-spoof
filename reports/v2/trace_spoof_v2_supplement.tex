@@ -1,10 +1,11 @@
 \documentclass[10pt,a4paper]{article}
 \usepackage[margin=1.9cm]{geometry}
-\usepackage{booktabs,graphicx,hyperref,amsmath,amssymb,xcolor,longtable,tabularx,array,adjustbox,placeins,float}
+\usepackage{booktabs,graphicx,amsmath,amssymb,xcolor,longtable,tabularx,array,adjustbox,placeins,float}
+\usepackage{hyperref}
 \sloppy
 \hypersetup{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black}
 \title{\textbf{TRACE-Spoof 2.0 — Technical Supplement}\\ \large Complete Programmatic Tables (T01--T22), Figures (F01--F18), Protocol \& Audit Trail}
-\author{TRACE-Spoof 2.0 Research Program (Benchmark v2.0 / Toolkit v1.0.0)}
+\author{TRACE-Spoof 2.0 Research Program (Benchmark v2.0 / Toolkit target v1.0.0)}
 \date{December 2026}
 
 \begin{document}
@@ -69,17 +70,17 @@ All 22 tables below are generated programmatically from \texttt{data/v2/} JSON, 
 
 \clearpage
 \section{Complete Publication Figure Gallery (Figures 1--18)}
-All 18 figures are rendered in vector PDF and 220-DPI PNG using colorblind-safe Okabe-Ito palettes combined with distinct markers, line styles, and hatching for full grayscale legibility.
+All 18 figures are rendered in vector PDF and 220-DPI PNG using a palette adapted from Okabe--Ito. Line styles, marker shapes, hatching and direct labels preserve distinctions in grayscale. SSL-AASIST denotes XLS-R and WavLM denotes WavLM-Forensic.
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig01_architecture_pipeline.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig01_architecture_pipeline.pdf}
 \caption{TRACE-Spoof 2.0 gated architecture and blinding workflow.}
 \label{fig:fig01_architecture_pipeline}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig02_cohorts_overview.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig02_cohorts_overview.pdf}
 \caption{Masters, trials, and detector scores across D0--D4.}
 \label{fig:fig02_cohorts_overview}
 \end{figure}
@@ -88,14 +89,14 @@ All 18 figures are rendered in vector PDF and 220-DPI PNG using colorblind-safe 
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig03_duration_distributions.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig03_duration_distributions.pdf}
 \caption{Master audio duration distributions.}
 \label{fig:fig03_duration_distributions}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig04_wer_qc_distributions.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig04_wer_qc_distributions.pdf}
 \caption{Whisper ASR WER quality control distributions.}
 \label{fig:fig04_wer_qc_distributions}
 \end{figure}
@@ -104,14 +105,14 @@ All 18 figures are rendered in vector PDF and 220-DPI PNG using colorblind-safe 
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig05_d2_eer_channels.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig05_d2_eer_channels.pdf}
 \caption{D2 EER across 7 symmetric common-offset channels.}
 \label{fig:fig05_d2_eer_channels}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig06_d2_mindcf_channels.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig06_d2_mindcf_channels.pdf}
 \caption{D2 minDCF across 7 symmetric common-offset channels.}
 \label{fig:fig06_d2_mindcf_channels}
 \end{figure}
@@ -120,14 +121,14 @@ All 18 figures are rendered in vector PDF and 220-DPI PNG using colorblind-safe 
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig07_h1_diffusion_steps.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig07_h1_diffusion_steps.pdf}
 \caption{H1 diffusion steps forest plot on D2 C0.}
 \label{fig:fig07_h1_diffusion_steps}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig08_h2_d0_origin.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig08_h2_d0_origin.pdf}
 \caption{H2 historical D0 exploratory designed vs. cloned.}
 \label{fig:fig08_h2_d0_origin}
 \end{figure}
@@ -136,14 +137,14 @@ All 18 figures are rendered in vector PDF and 220-DPI PNG using colorblind-safe 
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig09_h3_channel_interactions.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig09_h3_channel_interactions.pdf}
 \caption{H3 noise x Opus interaction forest plot on D2.}
 \label{fig:fig09_h3_channel_interactions}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig10_language_d3_en_it.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig10_language_d3_en_it.pdf}
 \caption{D3 Supertonic-3 EN vs. IT EER breakdown.}
 \label{fig:fig10_language_d3_en_it}
 \end{figure}
@@ -152,14 +153,14 @@ All 18 figures are rendered in vector PDF and 220-DPI PNG using colorblind-safe 
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig11_det_curves_d2_c4b.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig11_det_curves_d2_c4b.pdf}
 \caption{D2 C4b DET curves across all four detectors.}
 \label{fig:fig11_det_curves_d2_c4b}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig12_thresholds_d1_lock.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig12_thresholds_d1_lock.pdf}
 \caption{D1-frozen threshold calibration penalty across D2 channels.}
 \label{fig:fig12_thresholds_d1_lock}
 \end{figure}
@@ -168,14 +169,14 @@ All 18 figures are rendered in vector PDF and 220-DPI PNG using colorblind-safe 
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig13_calibration_cllr.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig13_calibration_cllr.pdf}
 \caption{Cllr vs. minCllr calibration cost on D2 and D3 C4b.}
 \label{fig:fig13_calibration_cllr}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig14_rq7_spectral_occlusion.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig14_rq7_spectral_occlusion.pdf}
 \caption{RQ7 spectral occlusion sensitivity profile (D0).}
 \label{fig:fig14_rq7_spectral_occlusion}
 \end{figure}
@@ -184,15 +185,15 @@ All 18 figures are rendered in vector PDF and 220-DPI PNG using colorblind-safe 
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig15_rq6_identity_ecapa.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig15_rq6_identity_ecapa.pdf}
 \caption{RQ6 ECAPA-TDNN identity manifold (D0).}
 \label{fig:fig15_rq6_identity_ecapa}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig16_p13_power_curves.pdf}
-\caption{P13 hierarchical power simulation finalists.}
+\includegraphics[width=0.94\textwidth]{figures/fig16_p13_power_curves.pdf}
+\caption{P13 simulation finalists (5,000 runs). Labels give D2 speakers and prompts per speaker.}
 \label{fig:fig16_p13_power_curves}
 \end{figure}
 
@@ -200,14 +201,14 @@ All 18 figures are rendered in vector PDF and 220-DPI PNG using colorblind-safe 
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig17_cross_cohort_generalization.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig17_cross_cohort_generalization.pdf}
 \caption{Cross-cohort C4b EER generalization (D0--D4).}
 \label{fig:fig17_cross_cohort_generalization}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig18_verdict_synthesis.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig18_verdict_synthesis.pdf}
 \caption{Unified degradation vs. calibration drift synthesis.}
 \label{fig:fig18_verdict_synthesis}
 \end{figure}

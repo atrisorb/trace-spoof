@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from tracespoof.research.db import ResearchDB, atomic_write_json, atomic_write_text
+from tracespoof.research.p20_tables import cohort_counts
 from tracespoof.research.paths import ResearchPaths
 
 
@@ -44,6 +45,11 @@ def _tex_esc(val: Any) -> str:
 def _count_pdf_pages(pdf_path: Path) -> int:
     if not pdf_path.exists():
         return 0
+    # Tectonic stores page dictionaries inside compressed object streams.
+    if engine := shutil.which("pdfinfo"):
+        info = subprocess.run([engine, str(pdf_path)], capture_output=True, timeout=30, check=False)
+        if match := re.search(rb"^Pages:\s+(\d+)", info.stdout, re.MULTILINE):
+            return int(match[1])
     raw = pdf_path.read_bytes()
     # Count PDF page objects (/Type /Page not followed by s)
     return len(re.findall(rb"/Type\s*/Page(?![a-zA-Z])", raw))
@@ -60,22 +66,28 @@ def _compile_tex(tex_path: Path) -> dict[str, Any]:
         cwd=str(tex_path.parent),
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=300,
         check=False,
     )
     pdf_path = tex_path.with_suffix(".pdf")
-    ok = proc.returncode == 0 and pdf_path.exists()
+    pages = _count_pdf_pages(pdf_path) if proc.returncode == 0 else 0
+    diagnostics = proc.stderr or ""
+    if proc.returncode == 0 and not pages:
+        diagnostics += "\nCannot verify PDF page count. Check the output file and Poppler pdfinfo."
     return {
-        "compiled": ok,
+        "compiled": pages > 0,
         "engine": Path(engine).name,
         "pdf": str(pdf_path) if pdf_path.exists() else None,
-        "pages": _count_pdf_pages(pdf_path) if ok else 0,
+        "pages": pages,
+        "overfull_boxes": diagnostics.count("Overfull"),
         "returncode": proc.returncode,
-        "stderr_tail": (proc.stderr or "")[-600:],
+        "stderr_tail": diagnostics[-600:],
     }
 
 
-def _fig_block(fig_id: str, caption: str, width: str = "0.88\\textwidth") -> str:
+def _fig_block(fig_id: str, caption: str, width: str = "0.94\\textwidth") -> str:
     return (
         "\\begin{figure}[htbp]\n"
         "\\centering\n"
@@ -100,6 +112,7 @@ def _fmt(val: Any, nd: int = 2) -> str:
 
 
 def _build_en_report_tex(ctx: dict[str, Any]) -> str:
+    d0, d2 = ctx["counts"]["D0"], ctx["counts"]["D2"]
     p18 = ctx["p18"]
     gen = ctx["gen"]
     p19 = ctx["p19"]
@@ -119,11 +132,12 @@ def _build_en_report_tex(ctx: dict[str, Any]) -> str:
 
     return rf"""\documentclass[11pt,a4paper]{{article}}
 \usepackage[margin=2.2cm]{{geometry}}
-\usepackage{{booktabs,graphicx,hyperref,amsmath,amssymb,xcolor,longtable,tabularx,array,adjustbox,placeins,float}}
+\usepackage{{booktabs,graphicx,amsmath,amssymb,xcolor,longtable,tabularx,array,adjustbox,placeins,float}}
+\usepackage{{hyperref}}
 \sloppy
 \hypersetup{{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black,citecolor=blue!60!black}}
 \title{{\textbf{{TRACE-Spoof 2.0: Preregistered Confirmatory, Cross-Generator, and External-Corpus Evaluation of Audio Deepfake Detectors Under Realistic Channel Degradations}}}}
-\author{{TRACE-Spoof 2.0 Research Program (Benchmark v2.0 / Toolkit v1.0.0 / Report v2.0)}}
+\author{{TRACE-Spoof 2.0 Research Program\\ \small Benchmark v2.0 / Toolkit target v1.0.0 / Report v2.0}}
 \date{{December 2026}}
 
 \begin{{document}}
@@ -132,14 +146,14 @@ def _build_en_report_tex(ctx: dict[str, Any]) -> str:
 \clearpage
 
 \begin{{abstract}}
-We present \textbf{{TRACE-Spoof 2.0}}, a preregistered, rights-first, multi-cohort evaluation of four open-weight audio deepfake detectors (\texttt{{AASIST}}, \texttt{{RawNet2}}, \texttt{{SSL-AASIST (XLS-R)}}, and \texttt{{WavLM-Forensic}}) across 136,416 detector scores spanning five cohorts (\texttt{{D0}} historical exploratory, \texttt{{D1}} calibration lock, \texttt{{D2}} confirmatory blinded, \texttt{{D3}} cross-generator Supertonic-3 ONNX CPU, and \texttt{{D4}} external MLAAD-tiny + disjoint MLS English). Unlike single-corpus benchmarks that conflate exploratory tuning with confirmation, TRACE-Spoof 2.0 freezes all detector polarities, clean-locked thresholds, and multichannel Platt calibration parameters on \texttt{{D1}} ($N=12$ speakers) prior to unblinding \texttt{{D2}} ($N=48$ speakers, 576 prompts, Scenario B without unauthorized voice cloning), and applies zero recalibration across \texttt{{D3}} and \texttt{{D4}}. Three central findings emerge: (1) on \texttt{{D2}}, increasing OmniVoice diffusion steps ($8 \to 32$, H1) significantly degrades SSL detectors (\texttt{{SSL-AASIST}} $+8.91$ pp EER, \texttt{{WavLM}} $+6.21$ pp, $p_{{\text{{adj}}}}=0.0018$) while \texttt{{RawNet2}} remains step-invariant ($+0.37$ pp, equivalent within $\pm 3$ pp); (2) on \texttt{{D2}} \texttt{{C4b}} (5 dB background noise + Opus 32 kbps), \texttt{{RawNet2}} achieves {d2_c4b_raw}\% EER vs {d2_c4b_wlm}\% for \texttt{{WavLM-Forensic}} (contrary to H4 from \texttt{{D0}}), yet suffers severe Opus calibration shift under \texttt{{D1}}-frozen thresholds ($\text{{actDCF}} \approx 1.66\text{{--}}1.77$); and (3) \textbf{{detector rankings reverse across every generator cohort}}: on \texttt{{D3}} (Supertonic-3, \texttt{{C4b}}), \texttt{{SSL-AASIST (XLS-R)}} leads at {d3_c4b_ssl}\% EER ahead of \texttt{{RawNet2}} ({d3_c4b_raw}\%), whereas on \texttt{{D4}} ({d4_n} external masters across {d4_gen} MLAAD-tiny models, \texttt{{C4b}}), \texttt{{WavLM-Forensic}} leads at {d4_c4b_wlm}\% ahead of \texttt{{RawNet2}} ({d4_c4b_raw}\%) and \texttt{{SSL-AASIST}} ({d4_c4b_ssl}\%), while SSL architectures consistently preserve low \texttt{{D1}}-frozen calibration drift ($\le 0.15$) compared to severe raw-waveform drift ($+0.65\text{{--}}1.19$). All {r1_cells} cohort$\times$detector$\times$condition cells are numerically verified on CPU (R1). Independent third-party code replication has not yet been performed and is explicitly separated from external data validation (\texttt{{D4}}).
+We present \textbf{{TRACE-Spoof 2.0}}, a preregistered, rights-first, multi-cohort evaluation of four open-weight audio deepfake detectors (\texttt{{AASIST}}, \texttt{{RawNet2}}, \texttt{{SSL-AASIST (XLS-R)}}, and \texttt{{WavLM-Forensic}}) across {ctx['total']:,} detector scores spanning five cohorts (\texttt{{D0}} historical exploratory, \texttt{{D1}} calibration lock, \texttt{{D2}} confirmatory blinded, \texttt{{D3}} cross-generator Supertonic-3 ONNX CPU, and \texttt{{D4}} external MLAAD-tiny + disjoint MLS English). Unlike single-corpus benchmarks that conflate exploratory tuning with confirmation, TRACE-Spoof 2.0 freezes all detector polarities, clean-locked thresholds, and multichannel Platt calibration parameters on \texttt{{D1}} ($N=12$ speakers) prior to unblinding \texttt{{D2}} ($N=48$ speakers, 576 prompts, Scenario B without unauthorized voice cloning), and applies zero recalibration across \texttt{{D3}} and \texttt{{D4}}. Three central findings emerge: (1) on \texttt{{D2}}, increasing OmniVoice diffusion steps ($8 \to 32$, H1) significantly degrades SSL detectors (\texttt{{SSL-AASIST}} $+8.91$ pp EER, \texttt{{WavLM}} $+6.21$ pp, $p_{{\text{{adj}}}}=0.0018$) while \texttt{{RawNet2}} remains step-invariant ($+0.37$ pp, equivalent within $\pm 3$ pp); (2) on \texttt{{D2}} \texttt{{C4b}} (5 dB background noise + Opus 32 kbps), \texttt{{RawNet2}} achieves {d2_c4b_raw}\% EER vs {d2_c4b_wlm}\% for \texttt{{WavLM-Forensic}} (contrary to the H4 prediction), yet suffers severe Opus calibration shift under \texttt{{D1}}-frozen thresholds ($\text{{actDCF}} \approx 1.66\text{{--}}1.77$); and (3) \textbf{{detector rankings reverse across every generator cohort}}: on \texttt{{D3}} (Supertonic-3, \texttt{{C4b}}), \texttt{{SSL-AASIST (XLS-R)}} leads at {d3_c4b_ssl}\% EER ahead of \texttt{{RawNet2}} ({d3_c4b_raw}\%), whereas on \texttt{{D4}} ({d4_n} external masters across {d4_gen} MLAAD-tiny models, \texttt{{C4b}}), \texttt{{WavLM-Forensic}} leads at {d4_c4b_wlm}\% ahead of \texttt{{RawNet2}} ({d4_c4b_raw}\%) and \texttt{{SSL-AASIST}} ({d4_c4b_ssl}\%), while SSL architectures consistently preserve low \texttt{{D1}}-frozen calibration drift ($\le 0.153$) compared to severe raw-waveform drift ($+0.65\text{{--}}1.19$). All {r1_cells} cohort$\times$detector$\times$condition cells are numerically verified on CPU (R1). Independent third-party code replication has not yet been performed and is explicitly separated from external data validation (\texttt{{D4}}).
 \end{{abstract}}
 
 \section{{Executive Summary and Scientific Contributions}}
 Audio deepfake detection benchmarks frequently report near-zero Equal Error Rates (EER) on clean laboratory corpora while failing catastrophically under real-world acoustic noise, lossy telephony/messaging codecs (Opus 16--32 kbps), unseen neural speech generators, and fixed deployment thresholds. TRACE-Spoof 2.0 addresses these structural weaknesses through five methodological pillars:
 \begin{{enumerate}}
 \item \textbf{{Rights-First Governance (Scenario B)}}: Zero unauthorized voice cloning; every asset is governed by a machine-enforced DuckDB rights matrix separating \texttt{{Open}}, \texttt{{Reproducible}}, and \texttt{{Restricted}} tiers.
-\item \textbf{{Strict Exploratory--Confirmatory Separation}}: Historical cohort \texttt{{D0}} (4 speakers, 14,784 scores) remains cryptographically immutable; confirmatory hypotheses (\texttt{{H1}}, \texttt{{H3}}, \texttt{{H4}}) are preregistered (tag \texttt{{prereg-v2.0}}) and evaluated on \texttt{{D2}} (48 speakers, 576 prompts, 67,704 scores) with \texttt{{D1}}-frozen calibration ($N=12$ speakers).
+\item \textbf{{Strict Exploratory--Confirmatory Separation}}: Historical cohort \texttt{{D0}} ({d0['Speakers']} speakers, {d0['Scores']:,} scores) remains cryptographically immutable; confirmatory hypotheses (\texttt{{H1}}, \texttt{{H3}}, \texttt{{H4}}) are preregistered (tag \texttt{{prereg-v2.0}}) and evaluated on \texttt{{D2}} (48 speakers, 576 prompts, {d2['Scores']:,} scores) with \texttt{{D1}}-frozen calibration ($N=12$ speakers).
 \item \textbf{{Common-Offset 7-Channel Symmetric DSP}}: Identical background stems, deterministic offsets, ITU-T P.56 active-speech SNR mixing (+15 dB, +5 dB), $-23$ LUFS / $-1$ dBTP normalization, and in-memory \texttt{{libopus}} (16/32 kbps) transcoding eliminate confounding between bonafide and spoofed trials.
 \item \textbf{{Cross-Generator (\texttt{{D3}}) and External-Corpus (\texttt{{D4}}) Generalization}}: Independent testing on Supertonic-3 ONNX CPU (640 masters, 17,920 scores) and ungated \texttt{{mueller91/MLAAD-tiny}} + disjoint MLS English ({d4_n} masters, {d4_gen} TTS models) without any test-set recalibration.
 \item \textbf{{Four-Level Reproducibility (R1--R4)}}: CPU-only verification of all {r1_cells} cells from stored Parquet scores, deterministic hardware guards (single GPU lock on GTX 1650 4 GiB, active compute cap 336 h), and transparent release tiers.
@@ -172,17 +186,17 @@ To prevent channel-mixing artifacts from leaking class labels, every bonafide an
 
 {_tab_input("tab04_channel_conditions")}
 {_tab_input("tab05_qc_asr_summary")}
-{_fig_block("fig03_duration_distributions", "Master audio duration distributions across D0, D1+D2, and D3.")}
-{_fig_block("fig04_wer_qc_distributions", "Whisper ASR Word Error Rate (WER) distributions across cohorts.")}
+{_fig_block("fig03_duration_distributions", "Master durations in one-second bins shared across cohorts.")}
+{_fig_block("fig04_wer_qc_distributions", "Whisper word error rates. Boxes span the middle 50 percent, whiskers extend to 1.5 IQR and outliers are hidden.")}
 
 \clearpage
 \section{{Phase 1: Historical D0 Audit, Confounders, and Power Sizing}}
-Before generating any new audio, Phase 1 (\texttt{{P8}}--\texttt{{P13}}) independently audited \texttt{{D0}} (528 masters, 3,696 trials, 14,784 scores), verified cryptographic hashes, quantified ASR QC sensitivity, checked FP16 vs. FP32 numerical drift, audited leave-one-speaker-out (LOSO) and framing sensitivity, and ran 5,000-replication hierarchical power simulations (\texttt{{P13}}) to size \texttt{{D2}} ($N=48$ speakers, 12 prompts/speaker = 576 prompts, $>80\%$ power under conservative variance components and Holm-Bonferroni correction).
+Before generating any new audio, Phase 1 (\texttt{{P8}}--\texttt{{P13}}) independently audited \texttt{{D0}} ({d0['Masters']:,} masters, {d0['Trials']:,} trials, {d0['Scores']:,} scores), verified cryptographic hashes, quantified ASR QC sensitivity, checked FP16 vs. FP32 numerical drift, audited leave-one-speaker-out (LOSO) and framing sensitivity, and ran 5,000-replication hierarchical power simulations (\texttt{{P13}}) to size \texttt{{D2}} ($N=48$ speakers, 12 prompts/speaker = 576 prompts, $>80\%$ power under conservative variance components and Holm-Bonferroni correction).
 
 {_tab_input("tab06_d0_metrics")}
 {_tab_input("tab19_confounder_sensitivity")}
 {_tab_input("tab20_power_design_finalists")}
-{_fig_block("fig16_p13_power_curves", "P13 hierarchical Monte Carlo power simulations vs. estimated active compute cost.")}
+{_fig_block("fig16_p13_power_curves", "P13 design finalists (5,000 simulations each). Labels give D2 speakers and prompts per speaker. The deployed 48-speaker design is separate.")}
 
 \clearpage
 \section{{Phase 2: Confirmatory Results on Blinded Cohort D2 (P14--P16)}}
@@ -199,11 +213,11 @@ Table~\ref{{tab:tab08_d2_primary_hypotheses}} presents all 18 preregistered conf
 \item \textbf{{H1 (Diffusion Steps $8 \to 32$ on \texttt{{C0}})}}: Clear architectural split. SSL detectors degrade strongly (\texttt{{SSL-AASIST}} $+8.91$ pp EER, \texttt{{WavLM-Forensic}} $+6.21$ pp, both $p_{{\text{{adj}}}}=0.0018$, \textbf{{CONFIRMED}}), whereas \texttt{{RawNet2}} is step-invariant ($+0.37$ pp, \textbf{{EQUIVALENT}} within $\pm 3$ pp) and \texttt{{AASIST}} is \textbf{{INCONCLUSIVE}} ($+1.18$ pp).
 \item \textbf{{H2 (Designed vs. Cloned)}}: \texttt{{DELIMITED\_TO\_HISTORICAL\_D0}} under Scenario B (Figure~\ref{{fig:fig08_h2_d0_origin}}).
 \item \textbf{{H3 (Noise $\times$ Opus Interaction \texttt{{C4b $-$ C2 $-$ C3b $+$ C0}})}}: \texttt{{AASIST}} confirms super-additive EER ($+2.93$ pp, $p_{{\text{{adj}}}}=0.0209$); \texttt{{SSL-AASIST}} confirms super-additive minDCF ($+0.0891$, $p_{{\text{{adj}}}}=0.0018$); \texttt{{RawNet2}} exhibits strong sub-additive saturation ($-21.24$ pp EER, $p_{{\text{{adj}}}}=0.0018$); \texttt{{WavLM-Forensic}} is \textbf{{INCONCLUSIVE}}.
-\item \textbf{{H4 (\texttt{{WavLM-Forensic}} vs. Competitors on \texttt{{C3b}}/\texttt{{C4b}})}}: \textbf{{CONTRARY}} to exploratory \texttt{{D0}}. On \texttt{{D2}} Scenario B, \texttt{{RawNet2}} outperforms \texttt{{WavLM-Forensic}} by $-20.27$ pp on \texttt{{C3b}} and $-20.56$ pp on \texttt{{C4b}} ($p_{{\text{{adj}}}}=0.0018$), while suffering severe Opus threshold calibration drift.
+\item \textbf{{H4 (\texttt{{WavLM-Forensic}} vs. Competitors on \texttt{{C3b}}/\texttt{{C4b}})}}: \textbf{{Contrary to the H4 prediction}}, RawNet2 has lower EER than WavLM on both channels in both D0 and D2. On \texttt{{D2}} Scenario B, \texttt{{RawNet2}} outperforms \texttt{{WavLM-Forensic}} by $-20.27$ pp on \texttt{{C3b}} and $-20.56$ pp on \texttt{{C4b}} ($p_{{\text{{adj}}}}=0.0018$), while suffering severe Opus threshold calibration drift.
 \end{{itemize}}
 
 {_tab_input("tab08_d2_primary_hypotheses")}
-{_fig_block("fig07_h1_diffusion_steps", "H1 confirmatory forest plot on D2 C0 (Steps 8 vs. 32, B=10,000, equivalence zone +/-3 pp).")}
+{_fig_block("fig07_h1_diffusion_steps", "H1 confirmatory forest plot on D2 C0 (32 minus 8 steps, B=10,000, equivalence zone +/-3 pp).")}
 {_fig_block("fig08_h2_d0_origin", "H2 historical D0 exploratory designed vs. cloned comparison (delimited to D0 in Scenario B).")}
 {_fig_block("fig09_h3_channel_interactions", "H3 confirmatory noise x Opus interaction estimates on D2.")}
 
@@ -218,12 +232,12 @@ Locking thresholds on \texttt{{D1}} exposes a critical operational failure invis
 {_tab_input("tab16_repeatability_summary")}
 {_tab_input("tab17_rq6_ecapa_and_rq7_spectral")}
 {_fig_block("fig14_rq7_spectral_occlusion", "RQ7 spectral band occlusion sensitivity profile on D0.")}
-{_fig_block("fig15_rq6_identity_ecapa", "RQ6 ECAPA-TDNN identity cosine similarity manifold on D0.")}
+{_fig_block("fig15_rq6_identity_ecapa", "D0 ECAPA-TDNN similarities and the mean cosine distance from each Phantom to its nearest human speaker.")}
 
 \clearpage
 \section{{Phase 3: Cross-Generator (D3) and External Corpus (D4) Validation}}
 \subsection{{D3 — Supertonic-3 ONNX CPU (P17)}}
-To test whether \texttt{{D2}} rankings generalize to an unrelated synthesis architecture, \texttt{{P17}} generated 640 synthetic masters (320 balanced EN/IT \texttt{{D2}} prompts $\times$ 10 official gender-matched presets \texttt{{F1--F5, M1--M5}} $\times$ 2 stochastic realizations) using \texttt{{Supertonic-3}} ONNX CPU, paired with the exact matching \texttt{{D2}} bonafide trials (4,480 synthetic trials, 17,920 scores) and evaluated strictly with \texttt{{D1}}-frozen calibration. Unlike OmniVoice, Supertonic-3 exhibits genuine stochasticity between realizations (\texttt{{r0}} vs. \texttt{{r1}}: median $|\Delta\text{{score}}| = 0.3604$, p90 $= 2.0224$). Critically, on \texttt{{C4b}}, \textbf{{the detector ranking flips}}: \texttt{{SSL-AASIST (XLS-R)}} becomes \#1 ({d3_c4b_ssl}\% EER, $\text{{actDCF}}_{{\text{{D1}}}} = 0.947$), overtaking \texttt{{RawNet2}} ({d3_c4b_raw}\% EER, $\text{{actDCF}}_{{\text{{D1}}}} = 1.757$), while \texttt{{AASIST}} degrades to near-chance even on clean \texttt{{C0}} ($44.77\%$ EER).
+To test whether \texttt{{D2}} rankings generalize to an unrelated synthesis architecture, \texttt{{P17}} generated 640 synthetic masters (320 balanced EN/IT \texttt{{D2}} prompts assigned across 10 official gender-matched presets \texttt{{F1--F5, M1--M5}} $\times$ 2 stochastic realizations) using \texttt{{Supertonic-3}} ONNX CPU, paired with the exact matching \texttt{{D2}} bonafide trials (4,480 synthetic trials, 17,920 scores) and evaluated strictly with \texttt{{D1}}-frozen calibration. Unlike OmniVoice, Supertonic-3 exhibits genuine stochasticity between realizations (\texttt{{r0}} vs. \texttt{{r1}}: median $|\Delta\text{{score}}| = 0.3604$, p90 $= 2.0224$). Critically, on \texttt{{C4b}}, \textbf{{the detector ranking flips}}: \texttt{{SSL-AASIST (XLS-R)}} becomes \#1 ({d3_c4b_ssl}\% EER, $\text{{actDCF}}_{{\text{{D1}}}} = 0.947$), overtaking \texttt{{RawNet2}} ({d3_c4b_raw}\% EER, $\text{{actDCF}}_{{\text{{D1}}}} = 1.757$), while \texttt{{AASIST}} degrades to near-chance even on clean \texttt{{C0}} ($44.77\%$ EER).
 
 {_tab_input("tab11_d3_metrics")}
 {_tab_input("tab12_d3_language_breakdown")}
@@ -242,7 +256,7 @@ Tables~\ref{{tab:tab14_cross_cohort_eer_matrix}}, \ref{{tab:tab15_generalization
 {_tab_input("tab15_generalization_drift_ranks")}
 {_tab_input("tab18_rq9_fusion_comparison")}
 {_fig_block("fig17_cross_cohort_generalization", "Cross-cohort EER (%) on C4b across D0, D2, D3, and D4 demonstrating ranking reversal.")}
-{_fig_block("fig18_verdict_synthesis", "Unified degradation magnitude vs. D1-frozen calibration drift across D2, D3, and D4.")}
+{_fig_block("fig18_verdict_synthesis", "EER change from C0 (D2 and D3) or loudness-normalized audio (D4), alongside the D1-frozen calibration penalty on C4b.")}
 
 \clearpage
 \section{{Reproducibility (P19 R1--R4), Compute Budget, Ethics, and Limitations}}
@@ -283,6 +297,7 @@ TRACE-Spoof 2.0 demonstrates that single-generator evaluations---even when well-
 
 
 def _build_it_synthesis_tex(ctx: dict[str, Any]) -> str:
+    d0, d2 = ctx["counts"]["D0"], ctx["counts"]["D2"]
     p16 = ctx["p16"]
     p17 = ctx["p17"]
     p18 = ctx["p18"]
@@ -315,26 +330,33 @@ def _build_it_synthesis_tex(ctx: dict[str, Any]) -> str:
             "\\end{itemize}\n"
         )
 
+    total_it = f"{ctx['total']:,}".replace(",", ".")
+
+    def _h1_ci(detector: str) -> str:
+        test, = [t for t in p16["primary_tests_holm"]
+                 if t["family"] == "H1" and t["test_name"].endswith("_eer_" + detector)]
+        return f"[{test['ci_95_low']:+.2f}, {test['ci_95_high']:+.2f}] pp (p_adj={test['p_adjusted']})"
+
     cards = "\n".join(
         [
             _card(
                 "H1 — Effetto degli step di diffusione (8 -> 32 su C0 pulito)",
                 "CONFERMATA per i detector SSL; EQUIVALENTE per RawNet2; INCONCLUSIVA per AASIST.",
                 "SSL-AASIST +8.91 pp EER; WavLM-Forensic +6.21 pp EER; RawNet2 +0.37 pp; AASIST +1.18 pp.",
-                "SSL-AASIST [+7.04, +10.89] pp (p_adj=0.0018); WavLM [+4.44, +8.02] pp (p_adj=0.0018); RawNet2 entro +/-3 pp.",
+                f"SSL-AASIST {_h1_ci('ssl_aasist_xlsr')}. WavLM {_h1_ci('wavlm_forensic')}. RawNet2 entro ±3 pp.",
                 f"D2: {p16.get('n_speakers_d2', 48)} parlanti, {p16.get('n_prompts_d2', 576)} frasi (B=10,000 bootstrap a cluster).",
                 "Coerente con D0 esplorativo; non applicabile a D3 (Supertonic-3 fisso a 8 step) e D4 (multi-generatore).",
-                "Aumentare gli step di diffusione elude i modelli SSL su audio pulito ma non inganna RawNet2.",
+                "Su audio pulito l’EER cresce per entrambi i modelli SSL e resta entro il margine di equivalenza per RawNet2.",
                 "Verificare l'effetto degli step anche su altri generatori flow-matching open-weight."
             ),
             _card(
                 "H2 — Origine della voce sintetica (Designed vs Cloned)",
                 "DELIMITATA ALLO STORICO D0 (Scenario B preregistrato: zero nuovi cloni senza consenso esplicito).",
-                "Differenze esplorative documentate solo sui 4 parlanti storici di D0 (fascia Restricted).",
+                "Differenze esplorative documentate solo nella coorte storica D0 (fascia Restricted).",
                 "Analisi esplorativa D0 (P11); nessun test confermativo su D2 per vincolo etico/legale.",
-                "D0 storico: 4 parlanti, 528 master; D2: 0 cloni (Scenario B).",
+                f"D0 storico: {d0['Speakers']} parlanti, {d0['Masters']} master; D2: 0 cloni (Scenario B).",
                 "Non replicabile senza raccolta dedicata con EXPLICIT_CONSENT.",
-                "Non estrapolare a scenari di voice cloning ad alta fedelta senza consenso e dati dedicati.",
+                "Non estrapolare a scenari di voice cloning ad alta fedeltà senza consenso e dati dedicati.",
                 "Raccogliere un corpus confermativo con consenso esplicito scritto dei parlanti (Scenario A)."
             ),
             _card(
@@ -343,38 +365,38 @@ def _build_it_synthesis_tex(ctx: dict[str, Any]) -> str:
                 "AASIST +2.93 pp EER; SSL-AASIST +0.0891 minDCF; RawNet2 -21.24 pp EER (saturazione).",
                 "AASIST p_adj=0.0209; SSL-AASIST minDCF p_adj=0.0018; RawNet2 p_adj=0.0018.",
                 f"D2: {p16.get('n_speakers_d2', 48)} parlanti, {p16.get('n_prompts_d2', 576)} frasi, 7 canali a offset comune.",
-                "Degrado severo confermato anche in D3 e D4 su C4b.",
-                "Testare rumore e codec separatamente sottostima il degrado operativo reale su canali VoIP/messaging.",
+                "Su D4 la variazione di EER rispetto alla base normalizzata cambia segno tra detector.",
+                "Misurare anche l’effetto congiunto di rumore e codec, che varia tra detector.",
                 "Estendere a codec neurali (EnCodec, Lyra) e riverbero ambientale."
             ),
             _card(
                 "H4 — Robustezza relativa su C3b/C4b e Generalizzazione (D2 vs D3 vs D4)",
-                "CONTRARIA a D0 su D2 (RawNet2 supera WavLM), ma INVERSIONE TOTALE DI RANKING tra D2, D3 e D4 (tre vincitori diversi).",
+                "RawNet2 supera WavLM su D0 e D2, contrariamente all’ipotesi H4. Su C4b il primo posto cambia tra D2, D3 e D4.",
                 f"D2 C4b: RawNet2 {d2_raw}% (#1) vs WavLM {d2_wlm}%; D3 C4b: SSL-AASIST {d3_ssl}% (#1) vs RawNet2 {d3_raw}%; D4 C4b: WavLM {d4_wlm}% (#1) vs RawNet2 {d4_raw}% vs SSL-AASIST {d4_ssl}%.",
                 "Su D2: RawNet2 vs WavLM -20.56 pp su C4b (p_adj=0.0018). Inversione netta su D3 e D4.",
-                f"D2 (67,704 score), D3 Supertonic-3 ({p17.get('n_synthetic_scores', 17920)} score), D4 MLAAD-tiny ({d4_n} master, {d4_gen} generatori).",
+                f"D2 ({d2['Scores']} score), D3 Supertonic-3 ({p17.get('n_synthetic_scores', 17920)} score), D4 MLAAD-tiny ({d4_n} master, {d4_gen} generatori).",
                 "Il ranking di un singolo generatore NON generalizza a generatori diversi.",
-                "Nessun singolo detector domina universalmente; SSL-AASIST offre la migliore generalizzazione cross-generatore.",
+                "Su C4b il detector con l’EER più basso cambia tra D2, D3 e D4.",
                 "Valutare ensemble adattivi al canale e fine-tuning multi-generatore."
             ),
             _card(
                 "RQ5 & RQ9 — Calibrazione congelata su D1 e Fusione Difensiva",
                 "Forte deriva di calibrazione sotto Opus per RawNet2 (actDCF 1.66-1.77); fusione equipesata non batte il miglior singolo su C4b.",
-                "RawNet2 subisce uno shift di soglia severo con codec Opus; SSL-AASIST mantiene actDCF piu contenuto (0.95 su D3 C4b).",
+                "RawNet2 subisce uno shift di soglia severo con codec Opus; SSL-AASIST mantiene actDCF più contenuto (0.95 su D3 C4b).",
                 "Calibrazione Platt congelata su D1 (N=12 parlanti) senza alcuna ricalibrazione su D2/D3/D4.",
                 "Valutata su 100% delle celle D2 (28), D3 (28) e D4 (20).",
                 "Deriva di calibrazione confermata su tutte e tre le coorti prospettiche/esterne.",
-                "L'EER da solo e fuorviante in produzione: servono soglie calibrate per canale o detector di canale.",
-                "Sviluppare calibrazione condizionata al codec/SNR e fusione pesata per affidabilita."
+                "L'EER da solo è fuorviante in produzione: servono soglie calibrate per canale o detector di canale.",
+                "Sviluppare calibrazione condizionata al codec/SNR e fusione pesata per affidabilità."
             ),
             _card(
-                "RQ6, RQ7, RQ8 & R1-R4 — Forensica, Ripetibilita e Riproducibilita",
-                f"OmniVoice e deterministico (delta=0.0); Supertonic-3 e stocastico (mediana |delta|=0.36); R1 CPU verificato su {r1_cells} celle.",
+                "RQ6, RQ7, RQ8 & R1-R4 — Forensica, Ripetibilità e Riproducibilità",
+                f"OmniVoice è deterministico (delta=0.0); Supertonic-3 è stocastico (mediana |delta|=0.36); R1 CPU verificato su {r1_cells} celle.",
                 "Errore numerico R1 su CPU <= 0.002 pp EER; 0 perdite di dati riservati nei pacchetti Open/Reproducible.",
                 "Verifica deterministica R1 su D0, D2, D3, D4 completata con 0 anomalie.",
-                f"136,416 score complessivi; {r1_cells} celle verificate su CPU; replica indipendente di terzi non ancora eseguita.",
+                f"{total_it} score complessivi; {r1_cells} celle verificate su CPU; replica indipendente di terzi non ancora eseguita.",
                 "Validazione esterna dei dati (D4) distinta dalla replica indipendente del codice da parte di terzi.",
-                "Toolkit pronto per audit indipendente su CPU senza GPU ne VoiceStudio.",
+                "Toolkit pronto per audit indipendente su CPU senza GPU né VoiceStudio.",
                 "Avviare replica indipendente di terzi e deposito DOI Zenodo solo previa autorizzazione esplicita."
             ),
         ]
@@ -383,7 +405,8 @@ def _build_it_synthesis_tex(ctx: dict[str, Any]) -> str:
     return rf"""\documentclass[11pt,a4paper]{{article}}
 \usepackage[margin=2.1cm]{{geometry}}
 \usepackage[italian]{{babel}}
-\usepackage{{booktabs,graphicx,hyperref,xcolor,longtable,tabularx,array,adjustbox,placeins}}
+\usepackage{{booktabs,graphicx,xcolor,longtable,tabularx,array,adjustbox,placeins}}
+\usepackage{{hyperref}}
 \sloppy
 \hypersetup{{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black}}
 \title{{\textbf{{TRACE-Spoof 2.0 — Sintesi Esecutiva in Italiano}}\\ \large Livello di Completamento L4 + Predisposizione L5 (Benchmark v2.0 / Rapporto v2.0)}}
@@ -394,7 +417,7 @@ def _build_it_synthesis_tex(ctx: dict[str, Any]) -> str:
 \maketitle
 
 \section*{{Quadro Generale}}
-\textbf{{TRACE-Spoof 2.0}} valuta in modo preregistrato, trasparente e conforme ai diritti quattro detector open-weight di audio deepfake (\texttt{{AASIST}}, \texttt{{RawNet2}}, \texttt{{SSL-AASIST (XLS-R)}}, \texttt{{WavLM-Forensic}}) su \textbf{{136.416 score}} distribuiti in cinque coorti: storico esplorativo \texttt{{D0}}, calibrazione \texttt{{D1}}, conferma cieca \texttt{{D2}} (Scenario B, 48 parlanti, 576 frasi, 0 nuovi cloni), secondo generatore \texttt{{D3}} (\texttt{{Supertonic-3}} ONNX CPU) e corpus esterno \texttt{{D4}} (\texttt{{mueller91/MLAAD-tiny}}, {d4_gen} generatori EN + MLS disgiunto). L'intero programma \`e stato eseguito su workstation locale (\texttt{{GTX 1650 4 GiB}}) ben entro il tetto di 336 ore attive.
+\textbf{{TRACE-Spoof 2.0}} valuta in modo preregistrato, trasparente e conforme ai diritti quattro detector open-weight di audio deepfake (\texttt{{AASIST}}, \texttt{{RawNet2}}, \texttt{{SSL-AASIST (XLS-R)}}, \texttt{{WavLM-Forensic}}) su \textbf{{{total_it} score}} distribuiti in cinque coorti: storico esplorativo \texttt{{D0}}, calibrazione \texttt{{D1}}, conferma cieca \texttt{{D2}} (Scenario B, 48 parlanti, 576 frasi, 0 nuovi cloni), secondo generatore \texttt{{D3}} (\texttt{{Supertonic-3}} ONNX CPU) e corpus esterno \texttt{{D4}} (\texttt{{mueller91/MLAAD-tiny}}, {d4_gen} generatori EN + MLS disgiunto). L'intero programma \`e stato eseguito su workstation locale (\texttt{{GTX 1650 4 GiB}}) ben entro il tetto di 336 ore attive.
 
 {_fig_block("fig17_cross_cohort_generalization", "Sintesi cross-coorte (D0, D2, D3, D4) su C4b: inversione di ranking tra generatori.", width="0.86\\textwidth")}
 
@@ -405,7 +428,7 @@ def _build_it_synthesis_tex(ctx: dict[str, Any]) -> str:
 \section*{{Tabelle di Sintesi e Governance del Rilascio}}
 {_tab_input("tab14_cross_cohort_eer_matrix")}
 {_tab_input("tab22_verdict_synthesis")}
-{_fig_block("fig18_verdict_synthesis", "Degrado di discriminazione (C4b vs base) e deriva di calibrazione (D1-frozen) su D2, D3 e D4.", width="0.90\\textwidth")}
+{_fig_block("fig18_verdict_synthesis", "Variazione di EER su C4b rispetto a C0 (D2 e D3) o alla base normalizzata (D4) e penalità di calibrazione con soglie fissate su D1.", width="0.90\\textwidth")}
 
 \section*{{Stato del Rilascio e Limiti Espliciti}}
 I pacchetti locali sono separati in tre fasce verificate automaticamente senza alcuna pubblicazione esterna: \textbf{{Open 1.0}} (solo audio sintetico Phantom C0 esplicitamente autorizzato, etichettato automaticamente \texttt{{demo\_only\_missing\_class}} poich\'e l'audio autentico non \`e ridistribuito in Open), \textbf{{Reproducible 2.0}} (score Parquet consentiti, aggregati, configurazioni e manifest di codice, zero audio/PII) e \textbf{{Restricted}} (esclusivamente locale: cloni D0, enrollment, biometria ECAPA e audio MLAAD \texttt{{CC-BY-NC-4.0}}). La validazione su corpus esterno (\texttt{{D4}}) non equivale a revisione paritaria n\'e a replica indipendente del codice da parte di terzi.
@@ -440,7 +463,7 @@ def _build_supplement_tex(ctx: dict[str, Any]) -> str:
         (22, "verdict_synthesis"),
     ])
 
-    figs_all = "\n".join(_fig_block(fid, title, width="0.82\\textwidth") + ("\n\\FloatBarrier\n" if i % 2 == 1 else "") for i, (fid, title) in enumerate([
+    figs_all = "\n".join(_fig_block(fid, title, width="0.94\\textwidth") + ("\n\\FloatBarrier\n" if i % 2 == 1 else "") for i, (fid, title) in enumerate([
         ("fig01_architecture_pipeline", "TRACE-Spoof 2.0 gated architecture and blinding workflow."),
         ("fig02_cohorts_overview", "Masters, trials, and detector scores across D0--D4."),
         ("fig03_duration_distributions", "Master audio duration distributions."),
@@ -456,18 +479,19 @@ def _build_supplement_tex(ctx: dict[str, Any]) -> str:
         ("fig13_calibration_cllr", "Cllr vs. minCllr calibration cost on D2 and D3 C4b."),
         ("fig14_rq7_spectral_occlusion", "RQ7 spectral occlusion sensitivity profile (D0)."),
         ("fig15_rq6_identity_ecapa", "RQ6 ECAPA-TDNN identity manifold (D0)."),
-        ("fig16_p13_power_curves", "P13 hierarchical power simulation finalists."),
+        ("fig16_p13_power_curves", "P13 simulation finalists (5,000 runs). Labels give D2 speakers and prompts per speaker."),
         ("fig17_cross_cohort_generalization", "Cross-cohort C4b EER generalization (D0--D4)."),
         ("fig18_verdict_synthesis", "Unified degradation vs. calibration drift synthesis."),
     ]))
 
     return rf"""\documentclass[10pt,a4paper]{{article}}
 \usepackage[margin=1.9cm]{{geometry}}
-\usepackage{{booktabs,graphicx,hyperref,amsmath,amssymb,xcolor,longtable,tabularx,array,adjustbox,placeins,float}}
+\usepackage{{booktabs,graphicx,amsmath,amssymb,xcolor,longtable,tabularx,array,adjustbox,placeins,float}}
+\usepackage{{hyperref}}
 \sloppy
 \hypersetup{{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black}}
 \title{{\textbf{{TRACE-Spoof 2.0 — Technical Supplement}}\\ \large Complete Programmatic Tables (T01--T22), Figures (F01--F18), Protocol \& Audit Trail}}
-\author{{TRACE-Spoof 2.0 Research Program (Benchmark v2.0 / Toolkit v1.0.0)}}
+\author{{TRACE-Spoof 2.0 Research Program (Benchmark v2.0 / Toolkit target v1.0.0)}}
 \date{{December 2026}}
 
 \begin{{document}}
@@ -489,7 +513,7 @@ All 22 tables below are generated programmatically from \texttt{{data/v2/}} JSON
 
 \clearpage
 \section{{Complete Publication Figure Gallery (Figures 1--18)}}
-All 18 figures are rendered in vector PDF and 220-DPI PNG using colorblind-safe Okabe-Ito palettes combined with distinct markers, line styles, and hatching for full grayscale legibility.
+All 18 figures are rendered in vector PDF and 220-DPI PNG using a palette adapted from Okabe--Ito. Line styles, marker shapes, hatching and direct labels preserve distinctions in grayscale. SSL-AASIST denotes XLS-R and WavLM denotes WavLM-Forensic.
 {figs_all}
 
 \clearpage
@@ -510,7 +534,10 @@ def generate_and_compile_reports(db: ResearchDB, paths: ResearchPaths) -> dict[s
     reports_dir = paths.project_root / "reports" / "v2"
     reports_dir.mkdir(parents=True, exist_ok=True)
 
+    counts = cohort_counts(paths)
     ctx = {
+        "counts": counts,
+        "total": sum(c["Scores"] for c in counts.values()),
         "p16": _load_json(paths.v2_root / "p16" / "d2_p16_confirmation.json"),
         "p17": _load_json(paths.v2_root / "p17" / "d3_p17_summary.json"),
         "p18": _load_json(paths.v2_root / "p18" / "d4_p18_summary.json"),
@@ -528,7 +555,9 @@ def generate_and_compile_reports(db: ResearchDB, paths: ResearchPaths) -> dict[s
     for key, tex_path, content in specs:
         atomic_write_text(tex_path, content)
         comp = _compile_tex(tex_path)
-        results[key] = {"tex": str(tex_path), **comp}
+        if comp["pdf"]:
+            comp["pdf"] = Path(comp["pdf"]).relative_to(paths.project_root).as_posix()
+        results[key] = {"tex": tex_path.relative_to(paths.project_root).as_posix(), **comp}
 
     manifest_path = reports_dir / "reports_manifest.json"
     atomic_write_json(manifest_path, results)

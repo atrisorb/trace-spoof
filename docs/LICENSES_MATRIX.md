@@ -4,7 +4,7 @@ TRACE-Spoof 2.0 separates code, documentation, and per-cohort data licenses expl
 
 | Component / Asset Scope | License | Analysis | Transformation | Redistribution | Release Tier |
 |---|---|---|---|---|---|
-| **Toolkit Source Code (`src/`, `tests/`, `configs/`)** | MIT (`LICENSE`) | AUTHORIZED | AUTHORIZED | AUTHORIZED | Public GitHub |
+| **Toolkit Source Code (`src/`, `tests/`, `configs/`)** | Apache-2.0 (`LICENSE`) | AUTHORIZED | AUTHORIZED | AUTHORIZED | Public GitHub |
 | **Documentation & Reports (`docs/`, `reports/v2/`)** | CC-BY-4.0 | AUTHORIZED | AUTHORIZED | AUTHORIZED | Public GitHub |
 | **Synthetic Phantom Audio (`D0`/`D1`/`D2` C0)** | CC-BY-4.0 | AUTHORIZED | AUTHORIZED | AUTHORIZED | `Open 1.0` (`demo_only_missing_class`) |
 | **Detector Scores & Aggregates (`*.parquet`, `*.json`)** | CC-BY-4.0 | AUTHORIZED | AUTHORIZED | AUTHORIZED | `Reproducible 2.0` |

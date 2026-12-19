@@ -2,27 +2,39 @@
   "figures": [
     {
       "fig_id": "fig01_architecture_pipeline",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig01_architecture_pipeline.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig01_architecture_pipeline.png",
+      "pdf": "reports/v2/figures/fig01_architecture_pipeline.pdf",
+      "png": "reports/v2/figures/fig01_architecture_pipeline.png",
       "source_files": [
-        "PLAN_V2.md"
+        "PLAN_V2.md",
+        "data/v2/reports/g8_p8.json",
+        "data/v2/p15/v2_trials.parquet",
+        "data/v2/p15/v2_scores.parquet",
+        "data/v2/p17/d3_trials.parquet",
+        "data/v2/p17/d3_scores.parquet",
+        "data/v2/p18/d4_trials.parquet",
+        "data/v2/p18/d4_scores.parquet"
       ],
       "title": "TRACE-Spoof 2.0 gated architecture and blinding workflow"
     },
     {
       "fig_id": "fig02_cohorts_overview",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig02_cohorts_overview.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig02_cohorts_overview.png",
+      "pdf": "reports/v2/figures/fig02_cohorts_overview.pdf",
+      "png": "reports/v2/figures/fig02_cohorts_overview.png",
       "source_files": [
-        "data/v2/p17/d3_p17_summary.json",
-        "data/v2/p18/d4_p18_summary.json"
+        "data/v2/reports/g8_p8.json",
+        "data/v2/p15/v2_trials.parquet",
+        "data/v2/p15/v2_scores.parquet",
+        "data/v2/p17/d3_trials.parquet",
+        "data/v2/p17/d3_scores.parquet",
+        "data/v2/p18/d4_trials.parquet",
+        "data/v2/p18/d4_scores.parquet"
       ],
       "title": "Scale of masters, trials, and detector scores across D0–D4"
     },
     {
       "fig_id": "fig03_duration_distributions",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig03_duration_distributions.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig03_duration_distributions.png",
+      "pdf": "reports/v2/figures/fig03_duration_distributions.pdf",
+      "png": "reports/v2/figures/fig03_duration_distributions.png",
       "source_files": [
         "data/v2/p9/d0_audio_quality.parquet",
         "data/v2/p15/v2_audio_quality.parquet",
@@ -32,8 +44,8 @@
     },
     {
       "fig_id": "fig04_wer_qc_distributions",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig04_wer_qc_distributions.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig04_wer_qc_distributions.png",
+      "pdf": "reports/v2/figures/fig04_wer_qc_distributions.pdf",
+      "png": "reports/v2/figures/fig04_wer_qc_distributions.png",
       "source_files": [
         "data/v2/p9/d0_audio_quality.parquet",
         "data/v2/p15/v2_audio_quality.parquet",
@@ -43,8 +55,8 @@
     },
     {
       "fig_id": "fig05_d2_eer_channels",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig05_d2_eer_channels.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig05_d2_eer_channels.png",
+      "pdf": "reports/v2/figures/fig05_d2_eer_channels.pdf",
+      "png": "reports/v2/figures/fig05_d2_eer_channels.png",
       "source_files": [
         "data/v2/p16/d2_p16_confirmation.json"
       ],
@@ -52,8 +64,8 @@
     },
     {
       "fig_id": "fig06_d2_mindcf_channels",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig06_d2_mindcf_channels.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig06_d2_mindcf_channels.png",
+      "pdf": "reports/v2/figures/fig06_d2_mindcf_channels.pdf",
+      "png": "reports/v2/figures/fig06_d2_mindcf_channels.png",
       "source_files": [
         "data/v2/p16/d2_p16_confirmation.json"
       ],
@@ -61,8 +73,8 @@
     },
     {
       "fig_id": "fig07_h1_diffusion_steps",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig07_h1_diffusion_steps.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig07_h1_diffusion_steps.png",
+      "pdf": "reports/v2/figures/fig07_h1_diffusion_steps.pdf",
+      "png": "reports/v2/figures/fig07_h1_diffusion_steps.png",
       "source_files": [
         "data/v2/p16/d2_p16_confirmation.json"
       ],
@@ -70,8 +82,8 @@
     },
     {
       "fig_id": "fig08_h2_d0_origin",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig08_h2_d0_origin.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig08_h2_d0_origin.png",
+      "pdf": "reports/v2/figures/fig08_h2_d0_origin.pdf",
+      "png": "reports/v2/figures/fig08_h2_d0_origin.png",
       "source_files": [
         "data/v2/p11/d0_p11_statistics.json"
       ],
@@ -79,8 +91,8 @@
     },
     {
       "fig_id": "fig09_h3_channel_interactions",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig09_h3_channel_interactions.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig09_h3_channel_interactions.png",
+      "pdf": "reports/v2/figures/fig09_h3_channel_interactions.pdf",
+      "png": "reports/v2/figures/fig09_h3_channel_interactions.png",
       "source_files": [
         "data/v2/p16/d2_p16_confirmation.json"
       ],
@@ -88,8 +100,8 @@
     },
     {
       "fig_id": "fig10_language_d3_en_it",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig10_language_d3_en_it.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig10_language_d3_en_it.png",
+      "pdf": "reports/v2/figures/fig10_language_d3_en_it.pdf",
+      "png": "reports/v2/figures/fig10_language_d3_en_it.png",
       "source_files": [
         "data/v2/p17/d3_p17_summary.json"
       ],
@@ -97,9 +109,10 @@
     },
     {
       "fig_id": "fig11_det_curves_d2_c4b",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig11_det_curves_d2_c4b.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig11_det_curves_d2_c4b.png",
+      "pdf": "reports/v2/figures/fig11_det_curves_d2_c4b.pdf",
+      "png": "reports/v2/figures/fig11_det_curves_d2_c4b.png",
       "source_files": [
+        "data/v2/p15/v2_trials.parquet",
         "data/v2/p15/v2_scores.parquet",
         "data/v2/p16/d1_frozen_calibration.json"
       ],
@@ -107,8 +120,8 @@
     },
     {
       "fig_id": "fig12_thresholds_d1_lock",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig12_thresholds_d1_lock.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig12_thresholds_d1_lock.png",
+      "pdf": "reports/v2/figures/fig12_thresholds_d1_lock.pdf",
+      "png": "reports/v2/figures/fig12_thresholds_d1_lock.png",
       "source_files": [
         "data/v2/p16/d2_p16_confirmation.json"
       ],
@@ -116,8 +129,8 @@
     },
     {
       "fig_id": "fig13_calibration_cllr",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig13_calibration_cllr.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig13_calibration_cllr.png",
+      "pdf": "reports/v2/figures/fig13_calibration_cllr.pdf",
+      "png": "reports/v2/figures/fig13_calibration_cllr.png",
       "source_files": [
         "data/v2/p16/d2_p16_confirmation.json",
         "data/v2/p17/d3_p17_summary.json"
@@ -126,8 +139,8 @@
     },
     {
       "fig_id": "fig14_rq7_spectral_occlusion",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig14_rq7_spectral_occlusion.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig14_rq7_spectral_occlusion.png",
+      "pdf": "reports/v2/figures/fig14_rq7_spectral_occlusion.pdf",
+      "png": "reports/v2/figures/fig14_rq7_spectral_occlusion.png",
       "source_files": [
         "data/v2/p11/d0_p11_statistics.json"
       ],
@@ -135,8 +148,8 @@
     },
     {
       "fig_id": "fig15_rq6_identity_ecapa",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig15_rq6_identity_ecapa.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig15_rq6_identity_ecapa.png",
+      "pdf": "reports/v2/figures/fig15_rq6_identity_ecapa.pdf",
+      "png": "reports/v2/figures/fig15_rq6_identity_ecapa.png",
       "source_files": [
         "data/v2/p11/d0_p11_statistics.json"
       ],
@@ -144,8 +157,8 @@
     },
     {
       "fig_id": "fig16_p13_power_curves",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig16_p13_power_curves.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig16_p13_power_curves.png",
+      "pdf": "reports/v2/figures/fig16_p13_power_curves.pdf",
+      "png": "reports/v2/figures/fig16_p13_power_curves.png",
       "source_files": [
         "data/v2/p13/p13_power_simulations.json"
       ],
@@ -153,8 +166,8 @@
     },
     {
       "fig_id": "fig17_cross_cohort_generalization",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig17_cross_cohort_generalization.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig17_cross_cohort_generalization.png",
+      "pdf": "reports/v2/figures/fig17_cross_cohort_generalization.pdf",
+      "png": "reports/v2/figures/fig17_cross_cohort_generalization.png",
       "source_files": [
         "data/v2/p18/generalization_matrix.json"
       ],
@@ -162,8 +175,8 @@
     },
     {
       "fig_id": "fig18_verdict_synthesis",
-      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig18_verdict_synthesis.pdf",
-      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig18_verdict_synthesis.png",
+      "pdf": "reports/v2/figures/fig18_verdict_synthesis.pdf",
+      "png": "reports/v2/figures/fig18_verdict_synthesis.png",
       "source_files": [
         "data/v2/p18/generalization_matrix.json"
       ],

@@ -1,10 +1,11 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[margin=2.2cm]{geometry}
-\usepackage{booktabs,graphicx,hyperref,amsmath,amssymb,xcolor,longtable,tabularx,array,adjustbox,placeins,float}
+\usepackage{booktabs,graphicx,amsmath,amssymb,xcolor,longtable,tabularx,array,adjustbox,placeins,float}
+\usepackage{hyperref}
 \sloppy
 \hypersetup{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black,citecolor=blue!60!black}
 \title{\textbf{TRACE-Spoof 2.0: Preregistered Confirmatory, Cross-Generator, and External-Corpus Evaluation of Audio Deepfake Detectors Under Realistic Channel Degradations}}
-\author{TRACE-Spoof 2.0 Research Program (Benchmark v2.0 / Toolkit v1.0.0 / Report v2.0)}
+\author{TRACE-Spoof 2.0 Research Program\\ \small Benchmark v2.0 / Toolkit target v1.0.0 / Report v2.0}
 \date{December 2026}
 
 \begin{document}
@@ -13,14 +14,14 @@
 \clearpage
 
 \begin{abstract}
-We present \textbf{TRACE-Spoof 2.0}, a preregistered, rights-first, multi-cohort evaluation of four open-weight audio deepfake detectors (\texttt{AASIST}, \texttt{RawNet2}, \texttt{SSL-AASIST (XLS-R)}, and \texttt{WavLM-Forensic}) across 136,416 detector scores spanning five cohorts (\texttt{D0} historical exploratory, \texttt{D1} calibration lock, \texttt{D2} confirmatory blinded, \texttt{D3} cross-generator Supertonic-3 ONNX CPU, and \texttt{D4} external MLAAD-tiny + disjoint MLS English). Unlike single-corpus benchmarks that conflate exploratory tuning with confirmation, TRACE-Spoof 2.0 freezes all detector polarities, clean-locked thresholds, and multichannel Platt calibration parameters on \texttt{D1} ($N=12$ speakers) prior to unblinding \texttt{D2} ($N=48$ speakers, 576 prompts, Scenario B without unauthorized voice cloning), and applies zero recalibration across \texttt{D3} and \texttt{D4}. Three central findings emerge: (1) on \texttt{D2}, increasing OmniVoice diffusion steps ($8 \to 32$, H1) significantly degrades SSL detectors (\texttt{SSL-AASIST} $+8.91$ pp EER, \texttt{WavLM} $+6.21$ pp, $p_{\text{adj}}=0.0018$) while \texttt{RawNet2} remains step-invariant ($+0.37$ pp, equivalent within $\pm 3$ pp); (2) on \texttt{D2} \texttt{C4b} (5 dB background noise + Opus 32 kbps), \texttt{RawNet2} achieves 22.49\% EER vs 43.05\% for \texttt{WavLM-Forensic} (contrary to H4 from \texttt{D0}), yet suffers severe Opus calibration shift under \texttt{D1}-frozen thresholds ($\text{actDCF} \approx 1.66\text{--}1.77$); and (3) \textbf{detector rankings reverse across every generator cohort}: on \texttt{D3} (Supertonic-3, \texttt{C4b}), \texttt{SSL-AASIST (XLS-R)} leads at 28.29\% EER ahead of \texttt{RawNet2} (36.42\%), whereas on \texttt{D4} (994 external masters across 64 MLAAD-tiny models, \texttt{C4b}), \texttt{WavLM-Forensic} leads at 33.73\% ahead of \texttt{RawNet2} (37.11\%) and \texttt{SSL-AASIST} (42.34\%), while SSL architectures consistently preserve low \texttt{D1}-frozen calibration drift ($\le 0.15$) compared to severe raw-waveform drift ($+0.65\text{--}1.19$). All 104 cohort$\times$detector$\times$condition cells are numerically verified on CPU (R1). Independent third-party code replication has not yet been performed and is explicitly separated from external data validation (\texttt{D4}).
+We present \textbf{TRACE-Spoof 2.0}, a preregistered, rights-first, multi-cohort evaluation of four open-weight audio deepfake detectors (\texttt{AASIST}, \texttt{RawNet2}, \texttt{SSL-AASIST (XLS-R)}, and \texttt{WavLM-Forensic}) across 219,632 detector scores spanning five cohorts (\texttt{D0} historical exploratory, \texttt{D1} calibration lock, \texttt{D2} confirmatory blinded, \texttt{D3} cross-generator Supertonic-3 ONNX CPU, and \texttt{D4} external MLAAD-tiny + disjoint MLS English). Unlike single-corpus benchmarks that conflate exploratory tuning with confirmation, TRACE-Spoof 2.0 freezes all detector polarities, clean-locked thresholds, and multichannel Platt calibration parameters on \texttt{D1} ($N=12$ speakers) prior to unblinding \texttt{D2} ($N=48$ speakers, 576 prompts, Scenario B without unauthorized voice cloning), and applies zero recalibration across \texttt{D3} and \texttt{D4}. Three central findings emerge: (1) on \texttt{D2}, increasing OmniVoice diffusion steps ($8 \to 32$, H1) significantly degrades SSL detectors (\texttt{SSL-AASIST} $+8.91$ pp EER, \texttt{WavLM} $+6.21$ pp, $p_{\text{adj}}=0.0018$) while \texttt{RawNet2} remains step-invariant ($+0.37$ pp, equivalent within $\pm 3$ pp); (2) on \texttt{D2} \texttt{C4b} (5 dB background noise + Opus 32 kbps), \texttt{RawNet2} achieves 22.49\% EER vs 43.05\% for \texttt{WavLM-Forensic} (contrary to the H4 prediction), yet suffers severe Opus calibration shift under \texttt{D1}-frozen thresholds ($\text{actDCF} \approx 1.66\text{--}1.77$); and (3) \textbf{detector rankings reverse across every generator cohort}: on \texttt{D3} (Supertonic-3, \texttt{C4b}), \texttt{SSL-AASIST (XLS-R)} leads at 28.29\% EER ahead of \texttt{RawNet2} (36.42\%), whereas on \texttt{D4} (994 external masters across 64 MLAAD-tiny models, \texttt{C4b}), \texttt{WavLM-Forensic} leads at 33.73\% ahead of \texttt{RawNet2} (37.11\%) and \texttt{SSL-AASIST} (42.34\%), while SSL architectures consistently preserve low \texttt{D1}-frozen calibration drift ($\le 0.153$) compared to severe raw-waveform drift ($+0.65\text{--}1.19$). All 104 cohort$\times$detector$\times$condition cells are numerically verified on CPU (R1). Independent third-party code replication has not yet been performed and is explicitly separated from external data validation (\texttt{D4}).
 \end{abstract}
 
 \section{Executive Summary and Scientific Contributions}
 Audio deepfake detection benchmarks frequently report near-zero Equal Error Rates (EER) on clean laboratory corpora while failing catastrophically under real-world acoustic noise, lossy telephony/messaging codecs (Opus 16--32 kbps), unseen neural speech generators, and fixed deployment thresholds. TRACE-Spoof 2.0 addresses these structural weaknesses through five methodological pillars:
 \begin{enumerate}
 \item \textbf{Rights-First Governance (Scenario B)}: Zero unauthorized voice cloning; every asset is governed by a machine-enforced DuckDB rights matrix separating \texttt{Open}, \texttt{Reproducible}, and \texttt{Restricted} tiers.
-\item \textbf{Strict Exploratory--Confirmatory Separation}: Historical cohort \texttt{D0} (4 speakers, 14,784 scores) remains cryptographically immutable; confirmatory hypotheses (\texttt{H1}, \texttt{H3}, \texttt{H4}) are preregistered (tag \texttt{prereg-v2.0}) and evaluated on \texttt{D2} (48 speakers, 576 prompts, 67,704 scores) with \texttt{D1}-frozen calibration ($N=12$ speakers).
+\item \textbf{Strict Exploratory--Confirmatory Separation}: Historical cohort \texttt{D0} (20 speakers, 98,000 scores) remains cryptographically immutable; confirmatory hypotheses (\texttt{H1}, \texttt{H3}, \texttt{H4}) are preregistered (tag \texttt{prereg-v2.0}) and evaluated on \texttt{D2} (48 speakers, 576 prompts, 67,032 scores) with \texttt{D1}-frozen calibration ($N=12$ speakers).
 \item \textbf{Common-Offset 7-Channel Symmetric DSP}: Identical background stems, deterministic offsets, ITU-T P.56 active-speech SNR mixing (+15 dB, +5 dB), $-23$ LUFS / $-1$ dBTP normalization, and in-memory \texttt{libopus} (16/32 kbps) transcoding eliminate confounding between bonafide and spoofed trials.
 \item \textbf{Cross-Generator (\texttt{D3}) and External-Corpus (\texttt{D4}) Generalization}: Independent testing on Supertonic-3 ONNX CPU (640 masters, 17,920 scores) and ungated \texttt{mueller91/MLAAD-tiny} + disjoint MLS English (994 masters, 64 TTS models) without any test-set recalibration.
 \item \textbf{Four-Level Reproducibility (R1--R4)}: CPU-only verification of all 104 cells from stored Parquet scores, deterministic hardware guards (single GPU lock on GTX 1650 4 GiB, active compute cap 336 h), and transparent release tiers.
@@ -28,7 +29,7 @@ Audio deepfake detection benchmarks frequently report near-zero Equal Error Rate
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig01_architecture_pipeline.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig01_architecture_pipeline.pdf}
 \caption{TRACE-Spoof 2.0 end-to-end gated research pipeline (P8--P20) with blinding and rights enforcement.}
 \label{fig:fig01_architecture_pipeline}
 \end{figure}
@@ -50,7 +51,7 @@ Every corpus and transformation is registered in \texttt{data/v2/research.duckdb
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig02_cohorts_overview.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig02_cohorts_overview.pdf}
 \caption{Scale of masters, evaluation trials, and detector scores across all five cohorts (D0--D4).}
 \label{fig:fig02_cohorts_overview}
 \end{figure}
@@ -72,22 +73,22 @@ To prevent channel-mixing artifacts from leaking class labels, every bonafide an
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig03_duration_distributions.pdf}
-\caption{Master audio duration distributions across D0, D1+D2, and D3.}
+\includegraphics[width=0.94\textwidth]{figures/fig03_duration_distributions.pdf}
+\caption{Master durations in one-second bins shared across cohorts.}
 \label{fig:fig03_duration_distributions}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig04_wer_qc_distributions.pdf}
-\caption{Whisper ASR Word Error Rate (WER) distributions across cohorts.}
+\includegraphics[width=0.94\textwidth]{figures/fig04_wer_qc_distributions.pdf}
+\caption{Whisper word error rates. Boxes span the middle 50 percent, whiskers extend to 1.5 IQR and outliers are hidden.}
 \label{fig:fig04_wer_qc_distributions}
 \end{figure}
 
 
 \clearpage
 \section{Phase 1: Historical D0 Audit, Confounders, and Power Sizing}
-Before generating any new audio, Phase 1 (\texttt{P8}--\texttt{P13}) independently audited \texttt{D0} (528 masters, 3,696 trials, 14,784 scores), verified cryptographic hashes, quantified ASR QC sensitivity, checked FP16 vs. FP32 numerical drift, audited leave-one-speaker-out (LOSO) and framing sensitivity, and ran 5,000-replication hierarchical power simulations (\texttt{P13}) to size \texttt{D2} ($N=48$ speakers, 12 prompts/speaker = 576 prompts, $>80\%$ power under conservative variance components and Holm-Bonferroni correction).
+Before generating any new audio, Phase 1 (\texttt{P8}--\texttt{P13}) independently audited \texttt{D0} (3,500 masters, 24,500 trials, 98,000 scores), verified cryptographic hashes, quantified ASR QC sensitivity, checked FP16 vs. FP32 numerical drift, audited leave-one-speaker-out (LOSO) and framing sensitivity, and ran 5,000-replication hierarchical power simulations (\texttt{P13}) to size \texttt{D2} ($N=48$ speakers, 12 prompts/speaker = 576 prompts, $>80\%$ power under conservative variance components and Holm-Bonferroni correction).
 
 \input{tables/tab06_d0_metrics.tex}
 
@@ -97,8 +98,8 @@ Before generating any new audio, Phase 1 (\texttt{P8}--\texttt{P13}) independent
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig16_p13_power_curves.pdf}
-\caption{P13 hierarchical Monte Carlo power simulations vs. estimated active compute cost.}
+\includegraphics[width=0.94\textwidth]{figures/fig16_p13_power_curves.pdf}
+\caption{P13 design finalists (5,000 simulations each). Labels give D2 speakers and prompts per speaker. The deployed 48-speaker design is separate.}
 \label{fig:fig16_p13_power_curves}
 \end{figure}
 
@@ -113,14 +114,14 @@ Following Gate \texttt{G15} (complete production of 2,994 masters, 20,958 trials
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig05_d2_eer_channels.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig05_d2_eer_channels.pdf}
 \caption{D2 confirmatory ROCCH-EER (\%) across all 7 symmetric common-offset channels.}
 \label{fig:fig05_d2_eer_channels}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig06_d2_mindcf_channels.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig06_d2_mindcf_channels.pdf}
 \caption{D2 confirmatory ASVspoof 5 minDCF across all 7 symmetric channels.}
 \label{fig:fig06_d2_mindcf_channels}
 \end{figure}
@@ -132,28 +133,28 @@ Table~\ref{tab:tab08_d2_primary_hypotheses} presents all 18 preregistered confir
 \item \textbf{H1 (Diffusion Steps $8 \to 32$ on \texttt{C0})}: Clear architectural split. SSL detectors degrade strongly (\texttt{SSL-AASIST} $+8.91$ pp EER, \texttt{WavLM-Forensic} $+6.21$ pp, both $p_{\text{adj}}=0.0018$, \textbf{CONFIRMED}), whereas \texttt{RawNet2} is step-invariant ($+0.37$ pp, \textbf{EQUIVALENT} within $\pm 3$ pp) and \texttt{AASIST} is \textbf{INCONCLUSIVE} ($+1.18$ pp).
 \item \textbf{H2 (Designed vs. Cloned)}: \texttt{DELIMITED\_TO\_HISTORICAL\_D0} under Scenario B (Figure~\ref{fig:fig08_h2_d0_origin}).
 \item \textbf{H3 (Noise $\times$ Opus Interaction \texttt{C4b $-$ C2 $-$ C3b $+$ C0})}: \texttt{AASIST} confirms super-additive EER ($+2.93$ pp, $p_{\text{adj}}=0.0209$); \texttt{SSL-AASIST} confirms super-additive minDCF ($+0.0891$, $p_{\text{adj}}=0.0018$); \texttt{RawNet2} exhibits strong sub-additive saturation ($-21.24$ pp EER, $p_{\text{adj}}=0.0018$); \texttt{WavLM-Forensic} is \textbf{INCONCLUSIVE}.
-\item \textbf{H4 (\texttt{WavLM-Forensic} vs. Competitors on \texttt{C3b}/\texttt{C4b})}: \textbf{CONTRARY} to exploratory \texttt{D0}. On \texttt{D2} Scenario B, \texttt{RawNet2} outperforms \texttt{WavLM-Forensic} by $-20.27$ pp on \texttt{C3b} and $-20.56$ pp on \texttt{C4b} ($p_{\text{adj}}=0.0018$), while suffering severe Opus threshold calibration drift.
+\item \textbf{H4 (\texttt{WavLM-Forensic} vs. Competitors on \texttt{C3b}/\texttt{C4b})}: \textbf{Contrary to the H4 prediction}, RawNet2 has lower EER than WavLM on both channels in both D0 and D2. On \texttt{D2} Scenario B, \texttt{RawNet2} outperforms \texttt{WavLM-Forensic} by $-20.27$ pp on \texttt{C3b} and $-20.56$ pp on \texttt{C4b} ($p_{\text{adj}}=0.0018$), while suffering severe Opus threshold calibration drift.
 \end{itemize}
 
 \input{tables/tab08_d2_primary_hypotheses.tex}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig07_h1_diffusion_steps.pdf}
-\caption{H1 confirmatory forest plot on D2 C0 (Steps 8 vs. 32, B=10,000, equivalence zone +/-3 pp).}
+\includegraphics[width=0.94\textwidth]{figures/fig07_h1_diffusion_steps.pdf}
+\caption{H1 confirmatory forest plot on D2 C0 (32 minus 8 steps, B=10,000, equivalence zone +/-3 pp).}
 \label{fig:fig07_h1_diffusion_steps}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig08_h2_d0_origin.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig08_h2_d0_origin.pdf}
 \caption{H2 historical D0 exploratory designed vs. cloned comparison (delimited to D0 in Scenario B).}
 \label{fig:fig08_h2_d0_origin}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig09_h3_channel_interactions.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig09_h3_channel_interactions.pdf}
 \caption{H3 confirmatory noise x Opus interaction estimates on D2.}
 \label{fig:fig09_h3_channel_interactions}
 \end{figure}
@@ -165,21 +166,21 @@ Locking thresholds on \texttt{D1} exposes a critical operational failure invisib
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig11_det_curves_d2_c4b.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig11_det_curves_d2_c4b.pdf}
 \caption{DET curves on D2 C4b (5 dB noise + Opus 32 kbps) across all four detectors.}
 \label{fig:fig11_det_curves_d2_c4b}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig12_thresholds_d1_lock.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig12_thresholds_d1_lock.pdf}
 \caption{RQ5 calibration penalty (actDCF\_D1 - minDCF) across channels on D2.}
 \label{fig:fig12_thresholds_d1_lock}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig13_calibration_cllr.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig13_calibration_cllr.pdf}
 \caption{Calibration cost (Cllr vs. minCllr in bits) on D2 and D3 C4b under D1-frozen Platt scaling.}
 \label{fig:fig13_calibration_cllr}
 \end{figure}
@@ -192,15 +193,15 @@ Locking thresholds on \texttt{D1} exposes a critical operational failure invisib
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig14_rq7_spectral_occlusion.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig14_rq7_spectral_occlusion.pdf}
 \caption{RQ7 spectral band occlusion sensitivity profile on D0.}
 \label{fig:fig14_rq7_spectral_occlusion}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig15_rq6_identity_ecapa.pdf}
-\caption{RQ6 ECAPA-TDNN identity cosine similarity manifold on D0.}
+\includegraphics[width=0.94\textwidth]{figures/fig15_rq6_identity_ecapa.pdf}
+\caption{D0 ECAPA-TDNN similarities and the mean cosine distance from each Phantom to its nearest human speaker.}
 \label{fig:fig15_rq6_identity_ecapa}
 \end{figure}
 
@@ -208,7 +209,7 @@ Locking thresholds on \texttt{D1} exposes a critical operational failure invisib
 \clearpage
 \section{Phase 3: Cross-Generator (D3) and External Corpus (D4) Validation}
 \subsection{D3 — Supertonic-3 ONNX CPU (P17)}
-To test whether \texttt{D2} rankings generalize to an unrelated synthesis architecture, \texttt{P17} generated 640 synthetic masters (320 balanced EN/IT \texttt{D2} prompts $\times$ 10 official gender-matched presets \texttt{F1--F5, M1--M5} $\times$ 2 stochastic realizations) using \texttt{Supertonic-3} ONNX CPU, paired with the exact matching \texttt{D2} bonafide trials (4,480 synthetic trials, 17,920 scores) and evaluated strictly with \texttt{D1}-frozen calibration. Unlike OmniVoice, Supertonic-3 exhibits genuine stochasticity between realizations (\texttt{r0} vs. \texttt{r1}: median $|\Delta\text{score}| = 0.3604$, p90 $= 2.0224$). Critically, on \texttt{C4b}, \textbf{the detector ranking flips}: \texttt{SSL-AASIST (XLS-R)} becomes \#1 (28.29\% EER, $\text{actDCF}_{\text{D1}} = 0.947$), overtaking \texttt{RawNet2} (36.42\% EER, $\text{actDCF}_{\text{D1}} = 1.757$), while \texttt{AASIST} degrades to near-chance even on clean \texttt{C0} ($44.77\%$ EER).
+To test whether \texttt{D2} rankings generalize to an unrelated synthesis architecture, \texttt{P17} generated 640 synthetic masters (320 balanced EN/IT \texttt{D2} prompts assigned across 10 official gender-matched presets \texttt{F1--F5, M1--M5} $\times$ 2 stochastic realizations) using \texttt{Supertonic-3} ONNX CPU, paired with the exact matching \texttt{D2} bonafide trials (4,480 synthetic trials, 17,920 scores) and evaluated strictly with \texttt{D1}-frozen calibration. Unlike OmniVoice, Supertonic-3 exhibits genuine stochasticity between realizations (\texttt{r0} vs. \texttt{r1}: median $|\Delta\text{score}| = 0.3604$, p90 $= 2.0224$). Critically, on \texttt{C4b}, \textbf{the detector ranking flips}: \texttt{SSL-AASIST (XLS-R)} becomes \#1 (28.29\% EER, $\text{actDCF}_{\text{D1}} = 0.947$), overtaking \texttt{RawNet2} (36.42\% EER, $\text{actDCF}_{\text{D1}} = 1.757$), while \texttt{AASIST} degrades to near-chance even on clean \texttt{C0} ($44.77\%$ EER).
 
 \input{tables/tab11_d3_metrics.tex}
 
@@ -216,7 +217,7 @@ To test whether \texttt{D2} rankings generalize to an unrelated synthesis archit
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig10_language_d3_en_it.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig10_language_d3_en_it.pdf}
 \caption{D3 Supertonic-3 English vs. Italian EER breakdown on C4b.}
 \label{fig:fig10_language_d3_en_it}
 \end{figure}
@@ -240,15 +241,15 @@ Tables~\ref{tab:tab14_cross_cohort_eer_matrix}, \ref{tab:tab15_generalization_dr
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig17_cross_cohort_generalization.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig17_cross_cohort_generalization.pdf}
 \caption{Cross-cohort EER (\%) on C4b across D0, D2, D3, and D4 demonstrating ranking reversal.}
 \label{fig:fig17_cross_cohort_generalization}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig18_verdict_synthesis.pdf}
-\caption{Unified degradation magnitude vs. D1-frozen calibration drift across D2, D3, and D4.}
+\includegraphics[width=0.94\textwidth]{figures/fig18_verdict_synthesis.pdf}
+\caption{EER change from C0 (D2 and D3) or loudness-normalized audio (D4), alongside the D1-frozen calibration penalty on C4b.}
 \label{fig:fig18_verdict_synthesis}
 \end{figure}
 

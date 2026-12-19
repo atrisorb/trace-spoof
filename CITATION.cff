@@ -3,7 +3,7 @@ message: "If you use TRACE-Spoof 2.0 (benchmark, toolkit, or scientific reports)
 title: "TRACE-Spoof 2.0: Preregistered Confirmatory, Cross-Generator, and External-Corpus Evaluation of Audio Deepfake Detectors"
 version: "2.0"
 date-released: "2026-12-19"
-license: "MIT"
+license: "Apache-2.0"
 keywords:
   - audio-deepfake-detection
   - anti-spoofing
@@ -15,7 +15,7 @@ keywords:
 authors:
   - family-names: "Sorbello"
     given-names: "Adriano"
-repository-code: "https://github.com/adrianosorbello/trace-spoof"
+repository-code: "https://github.com/atrisorb/trace-spoof"
 abstract: >-
   TRACE-Spoof 2.0 is a preregistered, rights-first, multi-cohort evaluation of four open-weight
   audio deepfake detectors (AASIST, RawNet2, SSL-AASIST XLS-R, WavLM-Forensic) across five cohorts

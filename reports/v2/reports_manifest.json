@@ -2,28 +2,31 @@
   "report_en": {
     "compiled": true,
     "engine": "tectonic.EXE",
-    "pages": 0,
-    "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\trace_spoof_v2_report_en.pdf",
+    "overfull_boxes": 0,
+    "pages": 25,
+    "pdf": "reports/v2/trace_spoof_v2_report_en.pdf",
     "returncode": 0,
-    "stderr_tail": ": Object @table.14 already defined.\nwarning: Object @figure.14 already defined.\nwarning: Object @figure.15 already defined.\nwarning: Object @table.15 already defined.\nwarning: Object @table.16 already defined.\nwarning: Object @figure.16 already defined.\nwarning: Object @table.17 already defined.\nwarning: Object @table.18 already defined.\nwarning: Object @table.19 already defined.\nwarning: Object @table.20 already defined.\nwarning: Object @figure.17 already defined.\nwarning: Object @figure.18 already defined.\nwarning: Object @table.21 already defined.\nwarning: Object @table.22 already defined.\n",
-    "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\trace_spoof_v2_report_en.tex"
+    "stderr_tail": "trace_spoof_v2_report_en.tex:285: Underfull \\hbox (badness 1502) in paragraph at lines 284--285\nwarning: trace_spoof_v2_report_en.tex:27: Underfull \\hbox (badness 4229) in paragraph at lines 26--27\nwarning: trace_spoof_v2_report_en.tex:43: Underfull \\hbox (badness 1406) in paragraph at lines 42--43\nwarning: trace_spoof_v2_report_en.tex:43: Underfull \\hbox (badness 2644) in paragraph at lines 42--43\nwarning: trace_spoof_v2_report_en.tex:285: Underfull \\hbox (badness 1502) in paragraph at lines 284--285\nwarning: warnings were issued by the TeX engine; use --print and/or --keep-logs for details.\n",
+    "tex": "reports/v2/trace_spoof_v2_report_en.tex"
   },
   "sintesi_it": {
     "compiled": true,
     "engine": "tectonic.EXE",
-    "pages": 0,
-    "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\trace_spoof_v2_sintesi_it.pdf",
+    "overfull_boxes": 0,
+    "pages": 5,
+    "pdf": "reports/v2/trace_spoof_v2_sintesi_it.pdf",
     "returncode": 0,
-    "stderr_tail": "hbox (76.2525pt too wide) in paragraph at lines 18--18\nwarning: tables/tab22_verdict_synthesis.tex:18: Overfull \\hbox (11.1405pt too wide) in paragraph at lines 18--18\nwarning: tables/tab22_verdict_synthesis.tex:18: Overfull \\hbox (11.1405pt too wide) in paragraph at lines 18--18\nwarning: tables/tab22_verdict_synthesis.tex:18: Overfull \\hbox (45.7565pt too wide) in paragraph at lines 18--18\nwarning: tables/tab22_verdict_synthesis.tex:18: Overfull \\hbox (45.7565pt too wide) in paragraph at lines 18--18\nwarning: warnings were issued by the TeX engine; use --print and/or --keep-logs for details.\n",
-    "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\trace_spoof_v2_sintesi_it.tex"
+    "stderr_tail": " trace_spoof_v2_sintesi_it.tex:32: Underfull \\hbox (badness 3601) in paragraph at lines 31--32\nwarning: trace_spoof_v2_sintesi_it.tex:78: Underfull \\hbox (badness 2837) in paragraph at lines 77--78\nwarning: trace_spoof_v2_sintesi_it.tex:30: Underfull \\hbox (badness 6625) in paragraph at lines 29--30\nwarning: trace_spoof_v2_sintesi_it.tex:32: Underfull \\hbox (badness 3601) in paragraph at lines 31--32\nwarning: trace_spoof_v2_sintesi_it.tex:78: Underfull \\hbox (badness 2837) in paragraph at lines 77--78\nwarning: warnings were issued by the TeX engine; use --print and/or --keep-logs for details.\n",
+    "tex": "reports/v2/trace_spoof_v2_sintesi_it.tex"
   },
   "supplement": {
     "compiled": true,
     "engine": "tectonic.EXE",
-    "pages": 0,
-    "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\trace_spoof_v2_supplement.pdf",
+    "overfull_boxes": 0,
+    "pages": 21,
+    "pdf": "reports/v2/trace_spoof_v2_supplement.pdf",
     "returncode": 0,
-    "stderr_tail": "ject @figure.5 already defined.\nwarning: Object @figure.6 already defined.\nwarning: Object @figure.7 already defined.\nwarning: Object @figure.8 already defined.\nwarning: Object @figure.9 already defined.\nwarning: Object @figure.10 already defined.\nwarning: Object @figure.11 already defined.\nwarning: Object @figure.12 already defined.\nwarning: Object @figure.13 already defined.\nwarning: Object @figure.14 already defined.\nwarning: Object @figure.15 already defined.\nwarning: Object @figure.16 already defined.\nwarning: Object @figure.17 already defined.\nwarning: Object @figure.18 already defined.\n",
-    "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\trace_spoof_v2_supplement.tex"
+    "stderr_tail": "Fontconfig error: Cannot load default config file: No such file: (null)\nwarning: trace_spoof_v2_supplement.tex:223: Underfull \\hbox (badness 1571) in paragraph at lines 222--223\nwarning: trace_spoof_v2_supplement.tex:223: Underfull \\hbox (badness 1571) in paragraph at lines 222--223\nwarning: warnings were issued by the TeX engine; use --print and/or --keep-logs for details.\n",
+    "tex": "reports/v2/trace_spoof_v2_supplement.tex"
   }
 }

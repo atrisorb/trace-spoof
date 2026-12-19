@@ -422,13 +422,13 @@ def build_generalization_matrix(paths: ResearchPaths, d4_summary: dict[str, Any]
             "D0": "EXPLORATORY (SSL +5..+9 pp EER 8->32; raw flat)",
             "D2": "CONFIRMED for SSL (ssl_aasist_xlsr +8.91 pp, wavlm_forensic +6.21 pp, p_adj=0.0018); EQUIVALENT for rawnet2 (+0.37 pp); INCONCLUSIVE for aasist (+1.18 pp)",
             "D3": "NOT_APPLICABLE (Supertonic-3 fixed official steps=8; steps not equated across architectures)",
-            "D4": "NOT_APPLICABLE (multi-generator external corpus MLAAD v8)",
+            "D4": "NOT_APPLICABLE (multi-generator external corpus MLAAD-tiny)",
         },
         "H2_designed_vs_cloned": {
             "D0": "EXPLORATORY (historical usable D0 Restricted cohort)",
             "D2": "DELIMITED_TO_HISTORICAL_D0 (Scenario B: zero new clones without EXPLICIT_CONSENT)",
             "D3": "NOT_APPLICABLE (preset-only Supertonic-3)",
-            "D4": "NOT_APPLICABLE (external heterogeneous MLAAD v8)",
+            "D4": "NOT_APPLICABLE (external heterogeneous MLAAD-tiny)",
         },
         "H3_superadditive_channel_interaction": {
             "D0": "EXPLORATORY",
@@ -437,8 +437,8 @@ def build_generalization_matrix(paths: ResearchPaths, d4_summary: dict[str, Any]
             "D4": "EVALUATED (descriptive channel degradation in d4_cell_metrics)",
         },
         "H4_detector_robustness_C3b_C4b": {
-            "D0": "EXPLORATORY (wavlm_forensic favored on D0)",
-            "D2": "CONTRARY: rawnet2 outperforms wavlm_forensic by -20.27 pp (C3b) and -20.56 pp (C4b) in EER (p_adj=0.0018), with severe Opus calibration drift (actDCF 1.66-1.69)",
+            "D0": "EXPLORATORY (RawNet2 leads on C3b and C4b)",
+            "D2": "Contrary to H4, rawnet2 outperforms wavlm_forensic by -20.27 pp (C3b) and -20.56 pp (C4b) in EER (p_adj=0.0018), with severe Opus calibration drift (actDCF 1.66-1.69)",
             "D3": "GENERALIZATION_CHECK (see cohort_eer_matrix D3)",
             "D4": "GENERALIZATION_CHECK (see cohort_eer_matrix D4)",
         },

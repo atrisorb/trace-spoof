@@ -13,24 +13,26 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
+from matplotlib.ticker import StrMethodFormatter
 from scipy.stats import norm
 
 from tracespoof.research.db import ResearchDB, atomic_write_json
+from tracespoof.research.p20_tables import INVENTORY_SOURCES, cohort_counts
 from tracespoof.research.paths import ResearchPaths
 
 DETECTOR_ORDER = ("aasist", "rawnet2", "ssl_aasist_xlsr", "wavlm_forensic")
 DETECTOR_LABELS = {
     "aasist": "AASIST",
     "rawnet2": "RawNet2",
-    "ssl_aasist_xlsr": "SSL-AASIST (XLS-R)",
-    "wavlm_forensic": "WavLM-Forensic",
+    "ssl_aasist_xlsr": "SSL-AASIST",
+    "wavlm_forensic": "WavLM",
 }
-# Okabe-Ito colorblind-safe & grayscale-distinguishable styles
+# Darkened Okabe–Ito colors with redundant shape and line encodings
 DETECTOR_STYLE = {
     "aasist": {"color": "#0072B2", "marker": "o", "linestyle": "-", "hatch": ""},
-    "rawnet2": {"color": "#D55E00", "marker": "s", "linestyle": "--", "hatch": "//"},
-    "ssl_aasist_xlsr": {"color": "#009E73", "marker": "^", "linestyle": "-.", "hatch": ".."},
-    "wavlm_forensic": {"color": "#CC79A7", "marker": "D", "linestyle": ":", "hatch": "xx"},
+    "rawnet2": {"color": "#BF5000", "marker": "s", "linestyle": "--", "hatch": "//"},
+    "ssl_aasist_xlsr": {"color": "#007C62", "marker": "^", "linestyle": "-.", "hatch": ".."},
+    "wavlm_forensic": {"color": "#984A82", "marker": "D", "linestyle": ":", "hatch": "xx"},
 }
 COND_ORDER = (
     "C0_clean_wav",
@@ -56,25 +58,42 @@ def _configure_style() -> None:
     plt.rcParams.update(
         {
             "font.family": "DejaVu Sans",
-            "font.size": 9,
-            "axes.titlesize": 10,
-            "axes.labelsize": 9,
-            "xtick.labelsize": 8,
-            "ytick.labelsize": 8,
-            "legend.fontsize": 8,
+            "font.size": 10,
+            "text.color": "#172D42",
+            "axes.titleweight": "bold",
+            "axes.titlelocation": "left",
+            "axes.titlepad": 12,
+            "axes.edgecolor": "#A7B6C2",
+            "axes.labelcolor": "#30495F",
+            "axes.axisbelow": True,
+            "axes.grid.axis": "y",
+            "axes.labelpad": 7,
+            "xtick.color": "#30495F",
+            "ytick.color": "#30495F",
+            "xtick.major.size": 0,
+            "xtick.major.pad": 6,
+            "ytick.major.pad": 6,
+            "ytick.major.size": 0,
+            "pdf.fonttype": 42,
+            "savefig.pad_inches": 0.15,
+            "axes.titlesize": 13,
+            "axes.labelsize": 10,
+            "xtick.labelsize": 10,
+            "ytick.labelsize": 10,
+            "legend.fontsize": 10,
             "figure.dpi": 200,
             "savefig.bbox": "tight",
             "axes.spines.top": False,
             "axes.spines.right": False,
             "axes.grid": True,
-            "grid.alpha": 0.28,
-            "grid.linestyle": "--",
+            "grid.color": "#DFE6EB",
+            "grid.linestyle": "-",
         }
     )
 
 
 def _load_json(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def _save_fig(
@@ -87,20 +106,124 @@ def _save_fig(
 ) -> None:
     pdf_p = figs_dir / f"{fig_id}.pdf"
     png_p = figs_dir / f"{fig_id}.png"
-    fig.savefig(pdf_p, format="pdf")
+    fig.savefig(pdf_p, format="pdf", metadata={"CreationDate": None, "Title": title})
     fig.savefig(png_p, format="png", dpi=220)
     plt.close(fig)
     manifest.append(
         {
             "fig_id": fig_id,
             "title": title,
-            "pdf": str(pdf_p),
-            "png": str(png_p),
+            "pdf": pdf_p.relative_to(figs_dir.parents[2]).as_posix(),
+            "png": png_p.relative_to(figs_dir.parents[2]).as_posix(),
             "source_files": source_files,
         }
     )
 
 
+def _legend(ax, columns=4, *, bottom=-0.23):
+    ax.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.5, bottom),
+        ncol=columns,
+        frameon=False,
+        handlelength=2.7,
+        columnspacing=1.6,
+        borderaxespad=0,
+    )
+
+
+def _profile(labels, series, title, ylabel):
+    fig, ax = plt.subplots(figsize=(8.6, 3.9))
+    for detector in DETECTOR_ORDER:
+        st = DETECTOR_STYLE[detector]
+        ax.plot(
+            labels,
+            series[detector],
+            label=DETECTOR_LABELS[detector],
+            color=st["color"],
+            marker=st["marker"],
+            linestyle=st["linestyle"],
+            linewidth=2,
+            markersize=7,
+            markeredgecolor="white",
+            markeredgewidth=0.7,
+        )
+    ax.set(title=title, ylabel=ylabel)
+    ax.margins(y=0.09)
+    _legend(ax)
+    return fig
+
+
+def _forest(tests, family, title, xlabel):
+    fig, ax = plt.subplots(figsize=(6.3, 3.6))
+    ax.set_title(title)
+    ax.grid(False)
+    ax.xaxis.grid(True)
+    if family == "H1":
+        ax.axvspan(-3, 3, color="#E7EFF4", zorder=0)
+    ax.axvline(0, color="#516677", linestyle="--", linewidth=1)
+    for i, detector in enumerate(DETECTOR_ORDER):
+        (test,) = [
+            t
+            for t in tests
+            if t["family"] == family and t["test_name"].endswith("_eer_" + detector)
+        ]
+        est, low, high = (test[k] for k in ("estimate", "ci_95_low", "ci_95_high"))
+        st = DETECTOR_STYLE[detector]
+        ax.hlines(i, low, high, color=st["color"], linewidth=2)
+        ax.plot([low, high], [i, i], "|", color=st["color"], markersize=10)
+        ax.plot(est, i, st["marker"], color=st["color"], markersize=7)
+        transform = ax.get_yaxis_transform()
+        ax.text(1.04, i, f"{est:+.2f}", transform=transform, va="center", weight="bold")
+        ax.text(1.24, i, test["verdict"].capitalize(), transform=transform, va="center")
+    ax.set_yticks(range(4), list(DETECTOR_LABELS.values()))
+    ax.set_ylim(3.55, -0.55)
+    ax.text(1.04, 1.03, "Δ (pp)", transform=ax.transAxes, weight="bold", fontsize=9)
+    ax.text(1.24, 1.03, "Holm decision", transform=ax.transAxes, weight="bold", fontsize=9)
+    ax.set_xlabel(xlabel)
+    return fig
+
+
+def _matrix(ax, values, labels, title, *, highlight_min=False, precision=2):
+    """Fixed numeric labels keep ranks and signs readable without color."""
+    if not np.isfinite(values.astype(float)).all():
+        raise ValueError(f"Missing values in {title}")
+    ax.axis("off")
+    ax.set_title(title, fontsize=12, pad=16)
+    n = len(labels)
+    scale = max(np.abs(values).max(), 1e-12)
+    for j, label in enumerate(labels):
+        ax.text(j + 0.5, -0.42, label, ha="center", va="center", weight="bold")
+    for i, row in enumerate(values):
+        ax.text(-0.12, i + 0.5, list(DETECTOR_LABELS.values())[i], va="center", ha="right")
+        for j, value in enumerate(row):
+            best = highlight_min and value == values[:, j].min()
+            fill = "#154F65" if best else ("#E7EFF4" if i % 2 == 0 else "#F3F6F8")
+            ax.add_patch(plt.Rectangle((j, i), 1, 1, color=fill, ec="white", lw=2))
+            if not highlight_min:
+                width = 0.92 * abs(value) / scale
+                ax.add_patch(
+                    plt.Rectangle(
+                        (j + 0.04, i + 0.84),
+                        width,
+                        0.085,
+                        color="#994301" if value < 0 else "#237392",
+                    )
+                )
+            ax.text(
+                j + 0.5,
+                i + 0.5,
+                f"{value:.{precision}f}",
+                va="center",
+                ha="center",
+                weight="bold" if best else "normal",
+                color="white" if best else "#142D42",
+                fontsize=12,
+            )
+    ax.set(xlim=(0, n), ylim=(4, -0.85))
+
+
+@plt.rc_context()
 def generate_all_figures(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]:
     """Generate all 18 publication-quality PDF+PNG figures from real v2 artifacts."""
     _configure_style()
@@ -113,200 +236,272 @@ def generate_all_figures(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]
     p16_cal = _load_json(paths.v2_root / "p16" / "d1_frozen_calibration.json")
     p16 = _load_json(paths.v2_root / "p16" / "d2_p16_confirmation.json")
     p17 = _load_json(paths.v2_root / "p17" / "d3_p17_summary.json")
-    p18 = _load_json(paths.v2_root / "p18" / "d4_p18_summary.json")
     gen = _load_json(paths.v2_root / "p18" / "generalization_matrix.json")
 
-    # Fig 01: Architecture & Gated Pipeline Schematic
-    fig, ax = plt.subplots(figsize=(10.6, 3.8))
-    ax.set_xlim(0.0, 1.0)
-    ax.set_ylim(0.0, 1.0)
+    counts = cohort_counts(paths)
+    fig, ax = plt.subplots(figsize=(9.4, 3.25))
     ax.axis("off")
-    boxes = [
-        (0.01, 0.48, 0.175, 0.38, "Phase 1: D0 Audit\nP8–P13 (G8–G13)\n528 masters\n14,784 scores"),
-        (0.21, 0.48, 0.185, 0.38, "Phase 2: Prereg & Prod\nP14–P15 (G14–G15)\nD1 (12) + D2 (48) spk\n83,832 scores"),
-        (0.42, 0.48, 0.175, 0.38, "Phase 2: Confirm\nP16 (G16)\nD1-Frozen Calib.\nD2 Unlocked (10k)"),
-        (0.62, 0.48, 0.175, 0.38, "Phase 3: External\nP17 D3 Supertonic-3\nP18 D4 MLAAD-tiny\nGen. Matrix"),
-        (0.82, 0.48, 0.17, 0.38, "Finalization\nP19 R1–R4 CPU\nP20 Reports/Tiers\nOpen/Repro/Restr."),
+    ax.set_title("TRACE-Spoof 2.0   /   From historical audit to release")
+    stages = [
+        ("P8–P13", "Audit", "D0 snapshot", f"{counts['D0']['Scores']:,} scores"),
+        ("P14–P15", "Production", "D1 + D2", "Scenario B"),
+        ("P16", "Confirmation", "Lock on D1", "Unblind D2"),
+        ("P17–P18", "Validation", "D3 Supertonic", "D4 MLAAD-tiny"),
+        ("P19–P20", "Release", "CPU checks", "Reports + tiers"),
     ]
-    for x, y, w, h, txt in boxes:
-        rect = plt.Rectangle((x, y), w, h, facecolor="#F0F4F8", edgecolor="#1F2937", linewidth=1.1)
-        ax.add_patch(rect)
-        ax.text(x + w / 2, y + h / 2, txt, ha="center", va="center", fontsize=7.0)
-    for x1, x2 in [(0.185, 0.21), (0.395, 0.42), (0.595, 0.62), (0.795, 0.82)]:
-        ax.annotate("", xy=(x2, 0.67), xytext=(x1, 0.67), arrowprops={"arrowstyle": "->", "lw": 1.2, "color": "#1F2937"})
+    for i, (code, heading, line1, line2) in enumerate(stages):
+        x = i * 0.206
+        ax.add_patch(plt.Rectangle((x, 0.28), 0.176, 0.69, color="#ECF2F6"))
+        ax.add_patch(plt.Rectangle((x, 0.76), 0.176, 0.21, color="#154F65"))
+        ax.text(x + 0.088, 0.865, code, ha="center", va="center", color="white", weight="bold")
+        ax.text(x + 0.088, 0.64, heading, ha="center", va="center", weight="bold", fontsize=9)
+        ax.text(
+            x + 0.088,
+            0.44,
+            f"{line1}\n{line2}",
+            ha="center",
+            va="center",
+            linespacing=1.5,
+            fontsize=9,
+        )
+        if i:
+            ax.annotate(
+                "", (x, 0.6), (x - 0.03, 0.6), arrowprops={"arrowstyle": "->", "color": "#154F65"}
+            )
     ax.text(
         0.5,
-        0.18,
-        "Hard Guards: Single GPU Lock (GTX 1650 4 GiB) | Active Budget <= 336 h | D0 Immutable | Rights-First Scenario B | Common-Offset 7-Channel DSP",
+        0.1,
+        "Immutable D0     /     No new clones     /     One GPU     /     336 active hours maximum",
         ha="center",
         va="center",
-        fontsize=7.6,
-        bbox={"boxstyle": "round,pad=0.4", "facecolor": "#FFFBEB", "edgecolor": "#B45309"},
+        color="#30495F",
     )
-    ax.set_title("TRACE-Spoof 2.0 — Gated Scientific Pipeline & Blinding Architecture (P8–P20)")
-    _save_fig(fig, figs_dir, "fig01_architecture_pipeline", "TRACE-Spoof 2.0 gated architecture and blinding workflow", ["PLAN_V2.md"], manifest)
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig01_architecture_pipeline",
+        "TRACE-Spoof 2.0 gated architecture and blinding workflow",
+        ["PLAN_V2.md", *INVENTORY_SOURCES],
+        manifest,
+    )
 
-    # Fig 02: Cohorts Overview (Masters, Trials, Scores)
-    cohorts = ["D0", "D1", "D2", "D3", "D4"]
-    masters = [528, 576, 2418, int(p17.get("n_synthetic_masters", 640)), int(p18.get("n_masters", 994))]
-    trials = [3696, 4032, 16926, int(p17.get("n_synthetic_trials", 4480)), int(p18.get("n_trials", 4970))]
-    scores = [14784, 16128, 67704, int(p17.get("n_synthetic_scores", 17920)), int(p18.get("n_scores", 19880))]
-    x = np.arange(len(cohorts))
-    w = 0.26
-    fig, ax = plt.subplots(figsize=(7.5, 4.0))
-    ax.bar(x - w, masters, width=w, label="Masters", color="#0072B2", hatch="")
-    ax.bar(x, trials, width=w, label="Trials", color="#009E73", hatch="//")
-    ax.bar(x + w, scores, width=w, label="Detector Scores", color="#D55E00", hatch="..")
-    ax.set_yscale("log")
-    ax.set_xticks(x)
-    ax.set_xticklabels(cohorts)
-    ax.set_ylabel("Count (log10 scale)")
-    ax.set_title("TRACE-Spoof 2.0 Scale Across Cohorts (Total Scores = 136,416)")
-    ax.legend(frameon=False)
-    for i, sc in enumerate(scores):
-        ax.text(i + w, sc * 1.12, f"{sc:,}", ha="center", va="bottom", fontsize=7)
-    _save_fig(fig, figs_dir, "fig02_cohorts_overview", "Scale of masters, trials, and detector scores across D0–D4", ["data/v2/p17/d3_p17_summary.json", "data/v2/p18/d4_p18_summary.json"], manifest)
+    fig, axes = plt.subplots(1, 3, figsize=(9.0, 3.5), sharey=True)
+    total = sum(row["Scores"] for row in counts.values())
+    fig.suptitle(
+        f"Cohort inventory   /   {total:,} detector scores including repeats",
+        x=0.125,
+        ha="left",
+        weight="bold",
+        fontsize=13,
+        y=1.09,
+    )
+    for ax, key in zip(axes, ("Masters", "Trials", "Scores"), strict=True):
+        vals = [row[key] for row in counts.values()]
+        bars = ax.barh(list(counts), vals, height=0.55, color="#17698A")
+        ax.bar_label(bars, labels=[f"{v:,}" for v in vals], padding=4, fontsize=9)
+        ax.set_xlim(0, max(vals) * 1.48)
+        ax.set_title(key, fontsize=11)
+        ax.set_xticks([])
+        ax.grid(False)
+        ax.spines["bottom"].set_visible(False)
+    axes[0].invert_yaxis()
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig02_cohorts_overview",
+        "Scale of masters, trials, and detector scores across D0–D4",
+        INVENTORY_SOURCES,
+        manifest,
+    )
 
     # Fig 03: Duration Distributions
     fig, ax = plt.subplots(figsize=(7.2, 3.8))
     dur_sources = [
         ("D0 (P9)", paths.v2_root / "p9" / "d0_audio_quality.parquet", "#0072B2", "-"),
-        ("D1+D2 (P15)", paths.v2_root / "p15" / "v2_audio_quality.parquet", "#D55E00", "--"),
-        ("D3 (P17)", paths.v2_root / "p17" / "d3_audio_quality.parquet", "#009E73", "-."),
+        ("D1+D2 (P15)", paths.v2_root / "p15" / "v2_audio_quality.parquet", "#BF5000", "--"),
+        ("D3 (P17)", paths.v2_root / "p17" / "d3_audio_quality.parquet", "#007C62", "-."),
     ]
-    for lbl, pq_p, col, ls in dur_sources:
-        if pq_p.exists():
-            df = pq.read_table(pq_p).to_pandas()
-            if "duration_s" in df.columns:
-                vals = pd.to_numeric(df["duration_s"], errors="coerce").dropna()
-                vals = vals[(vals > 0) & (vals < 30)]
-                ax.hist(vals, bins=25, density=True, histtype="step", linewidth=1.6, linestyle=ls, color=col, label=f"{lbl} (n={len(vals)}, med={vals.median():.1f}s)")
-    ax.set_xlabel("Audio Duration (seconds)")
+    quality = [pd.read_parquet(path) for _, path, _, _ in dur_sources]
+    longest = max(df["duration_s"].max() for df in quality)
+    bins = np.arange(1 + np.ceil(longest))
+    for (lbl, _, col, ls), df in zip(dur_sources, quality, strict=True):
+        vals = df["duration_s"].dropna()
+        ax.hist(
+            vals,
+            bins=bins,
+            density=True,
+            histtype="step",
+            linewidth=1.6,
+            linestyle=ls,
+            color=col,
+            label=f"{lbl} (n={len(vals)}, med={vals.median():.1f}s)",
+        )
+    ax.set_xlim(0, 1 + np.ceil(longest))
+    ax.set_xticks(np.arange(2, longest + 2, 2))
+    ax.set_xlabel("Duration (seconds)")
     ax.set_ylabel("Density")
-    ax.set_title("Master Audio Duration Distributions Across Cohorts")
-    ax.legend(frameon=False)
-    _save_fig(fig, figs_dir, "fig03_duration_distributions", "Master audio duration distributions across D0, D1+D2, and D3", ["data/v2/p9/d0_audio_quality.parquet", "data/v2/p15/v2_audio_quality.parquet", "data/v2/p17/d3_audio_quality.parquet"], manifest)
+    ax.set_title("Master duration by cohort   /   1-second bins")
+    _legend(ax, 1, bottom=-0.25)
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig03_duration_distributions",
+        "Master audio duration distributions across D0, D1+D2, and D3",
+        [
+            "data/v2/p9/d0_audio_quality.parquet",
+            "data/v2/p15/v2_audio_quality.parquet",
+            "data/v2/p17/d3_audio_quality.parquet",
+        ],
+        manifest,
+    )
 
     # Fig 04: ASR WER QC Distributions
     fig, ax = plt.subplots(figsize=(7.2, 3.8))
     wer_data, wer_labels = [], []
-    for lbl, pq_p in [
-        ("D0 (P9)", paths.v2_root / "p9" / "d0_audio_quality.parquet"),
-        ("D1+D2 (P15)", paths.v2_root / "p15" / "v2_audio_quality.parquet"),
-        ("D3 (P17)", paths.v2_root / "p17" / "d3_audio_quality.parquet"),
-    ]:
-        if pq_p.exists():
-            df = pq.read_table(pq_p).to_pandas()
-            col_w = "asr_wer" if "asr_wer" in df.columns else "wer"
-            if col_w in df.columns:
-                vals = (pd.to_numeric(df[col_w], errors="coerce").dropna() * 100.0).clip(0, 100)
-                wer_data.append(vals.to_numpy())
-                wer_labels.append(f"{lbl}\n(n={len(vals)}, med={vals.median():.1f}%)")
+    for (lbl, *_), df in zip(dur_sources, quality, strict=True):
+        col_w = "asr_wer" if "asr_wer" in df.columns else "wer"
+        vals = df[col_w].dropna() * 100
+        wer_data.append(vals.to_numpy())
+        wer_labels.append(f"{lbl}\n(n={len(vals)}, med={vals.median():.1f}%)")
     if wer_data:
-        ax.boxplot(wer_data, tick_labels=wer_labels, showfliers=False, patch_artist=True, boxprops={"facecolor": "#E5E7EB", "edgecolor": "#1F2937"}, medianprops={"color": "#D55E00", "linewidth": 1.8})
-    ax.set_ylabel("ASR Word Error Rate (WER, %)")
-    ax.set_title("Whisper ASR Quality Control (WER) Across Cohorts")
-    _save_fig(fig, figs_dir, "fig04_wer_qc_distributions", "ASR WER quality control distributions across cohorts", ["data/v2/p9/d0_audio_quality.parquet", "data/v2/p15/v2_audio_quality.parquet", "data/v2/p17/d3_audio_quality.parquet"], manifest)
+        ax.boxplot(
+            wer_data,
+            tick_labels=wer_labels,
+            showfliers=False,
+            widths=0.45,
+            patch_artist=True,
+            boxprops={"facecolor": "#D8E9F1", "edgecolor": "#1F2937"},
+            medianprops={"color": "#BF5000", "linewidth": 1.8},
+        )
+    ax.set_ylabel("Word error rate (%)")
+    ax.set_title("Whisper word error rate by cohort")
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig04_wer_qc_distributions",
+        "ASR WER quality control distributions across cohorts",
+        [
+            "data/v2/p9/d0_audio_quality.parquet",
+            "data/v2/p15/v2_audio_quality.parquet",
+            "data/v2/p17/d3_audio_quality.parquet",
+        ],
+        manifest,
+    )
 
-    # Fig 05: D2 EER across 7 conditions
-    d2_cells = p16.get("d2_cell_metrics", {})
-    fig, ax = plt.subplots(figsize=(8.0, 4.2))
-    cx = np.arange(len(COND_ORDER))
-    for d in DETECTOR_ORDER:
-        ys = [d2_cells.get(c, {}).get(d, {}).get("eer_pct", np.nan) for c in COND_ORDER]
-        st = DETECTOR_STYLE[d]
-        ax.plot(cx, ys, label=DETECTOR_LABELS[d], color=st["color"], marker=st["marker"], linestyle=st["linestyle"], linewidth=1.8, markersize=6)
-    ax.set_xticks(cx)
-    ax.set_xticklabels([COND_SHORT[c] for c in COND_ORDER])
-    ax.set_ylabel("ROCCH-EER (%)")
-    ax.set_title(f"D2 Confirmatory Cohort (N={p16.get('n_speakers_d2', 48)} speakers, {p16.get('n_prompts_d2', 576)} prompts): EER Across 7 Channels")
-    ax.legend(frameon=False, ncol=2)
-    _save_fig(fig, figs_dir, "fig05_d2_eer_channels", "D2 confirmatory EER across 7 symmetric common-offset channels", ["data/v2/p16/d2_p16_confirmation.json"], manifest)
+    d2_cells = p16["d2_cell_metrics"]
+    channels = [COND_SHORT[c] for c in COND_ORDER]
+    fig = _profile(
+        channels,
+        {d: [d2_cells[c][d]["eer_pct"] for c in COND_ORDER] for d in DETECTOR_ORDER},
+        "D2   /   Equal error rate by channel",
+        "ROCCH-EER (%)",
+    )
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig05_d2_eer_channels",
+        "D2 confirmatory EER across 7 symmetric common-offset channels",
+        ["data/v2/p16/d2_p16_confirmation.json"],
+        manifest,
+    )
 
-    # Fig 06: D2 minDCF across 7 conditions
-    fig, ax = plt.subplots(figsize=(8.0, 4.2))
-    for d in DETECTOR_ORDER:
-        ys = [d2_cells.get(c, {}).get(d, {}).get("min_dcf", np.nan) for c in COND_ORDER]
-        st = DETECTOR_STYLE[d]
-        ax.plot(cx, ys, label=DETECTOR_LABELS[d], color=st["color"], marker=st["marker"], linestyle=st["linestyle"], linewidth=1.8, markersize=6)
-    ax.set_xticks(cx)
-    ax.set_xticklabels([COND_SHORT[c] for c in COND_ORDER])
-    ax.set_ylabel("ASVspoof 5 minDCF (p_t=0.05)")
-    ax.set_title("D2 Confirmatory Cohort: minDCF Across 7 Symmetric Channels")
-    ax.legend(frameon=False, ncol=2)
-    _save_fig(fig, figs_dir, "fig06_d2_mindcf_channels", "D2 confirmatory minDCF across 7 symmetric common-offset channels", ["data/v2/p16/d2_p16_confirmation.json"], manifest)
+    fig = _profile(
+        channels,
+        {d: [d2_cells[c][d]["min_dcf"] for c in COND_ORDER] for d in DETECTOR_ORDER},
+        "D2   /   Minimum detection cost by channel",
+        "minDCF (target prior 0.05)",
+    )
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig06_d2_mindcf_channels",
+        "D2 confirmatory minDCF across 7 symmetric common-offset channels",
+        ["data/v2/p16/d2_p16_confirmation.json"],
+        manifest,
+    )
 
-    # Fig 07: H1 Diffusion Steps (8 -> 32 on C0) Forest Plot
-    h1_tests = [t for t in p16.get("primary_tests_holm", []) if t.get("family") == "H1" and "_eer_" in str(t.get("test_name", "")).lower()]
-    fig, ax = plt.subplots(figsize=(7.6, 3.7))
-    ax.axvspan(-3.0, 3.0, color="#E5E7EB", alpha=0.65, label="Equivalence Zone (±3.0 pp)")
-    ax.axvline(0.0, color="#1F2937", linestyle="--", linewidth=1.0)
-    y_pos = np.arange(len(h1_tests))
-    max_x = 4.0
-    for idx, t in enumerate(h1_tests):
-        est = float(t["estimate"])
-        lo = float(t["ci_95_low"])
-        hi = float(t["ci_95_high"])
-        max_x = max(max_x, hi + 5.5)
-        ax.errorbar(est, idx, xerr=[[max(0.0, est - lo)], [max(0.0, hi - est)]], fmt="o", color="#0072B2", capsize=4, linewidth=1.8)
-        ax.text(hi + 0.35, idx, f"{est:+.2f} pp ({t['verdict']})", va="center", fontsize=7.5)
-    ax.set_xlim(-4.0, max_x)
-    ax.set_yticks(y_pos)
-    ax.set_yticklabels([str(t["test_name"]).replace("H1_C0_S32_minus_S08_eer_", "") for t in h1_tests])
-    ax.set_xlabel("Δ EER (Steps 32 − Steps 8, pp) with 95% Hierarchical Bootstrap CI")
-    ax.set_title("H1 Confirmatory Verdict on D2 (C0 Clean, B=10,000, Holm-Adjusted)")
-    ax.legend(frameon=False, loc="lower right")
-    _save_fig(fig, figs_dir, "fig07_h1_diffusion_steps", "H1 confirmatory diffusion-step effect (8 vs 32 steps) on D2 C0", ["data/v2/p16/d2_p16_confirmation.json"], manifest)
+    fig = _forest(
+        p16["primary_tests_holm"],
+        "H1",
+        "H1   /   Diffusion steps on D2 clean audio",
+        "EER change, 32 − 8 steps (pp)   ·   95% CI   ·   Shading: ±3 pp",
+    )
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig07_h1_diffusion_steps",
+        "H1 confirmatory diffusion-step effect (8 vs 32 steps) on D2 C0",
+        ["data/v2/p16/d2_p16_confirmation.json"],
+        manifest,
+    )
 
     # Fig 08: H2 Historical D0 Exploratory (Designed vs Cloned Median LLR on C0)
     h2_dist = p11.get("h2_distributions", {})
     fig, ax = plt.subplots(figsize=(7.4, 3.8))
     xh = np.arange(len(DETECTOR_ORDER))
-    des_med = [float(h2_dist.get(f"{d}__C0_clean_wav", {}).get("dsn_q10_q50_q90", [0, 0, 0])[1]) for d in DETECTOR_ORDER]
-    cln_med = [float(h2_dist.get(f"{d}__C0_clean_wav", {}).get("cln_q10_q50_q90", [0, 0, 0])[1]) for d in DETECTOR_ORDER]
+    des_med = [float(h2_dist[f"{d}__C0_clean_wav"]["dsn_q10_q50_q90"][1]) for d in DETECTOR_ORDER]
+    cln_med = [float(h2_dist[f"{d}__C0_clean_wav"]["cln_q10_q50_q90"][1]) for d in DETECTOR_ORDER]
     ax.bar(xh - 0.18, des_med, width=0.35, label="Designed (Phantom, D0)", color="#0072B2")
-    ax.bar(xh + 0.18, cln_med, width=0.35, label="Cloned (D0 Restricted)", color="#D55E00", hatch="//")
+    ax.bar(
+        xh + 0.18, cln_med, width=0.35, label="Cloned (D0 Restricted)", color="#BF5000", hatch="//"
+    )
     ax.axhline(0.0, color="#1F2937", linewidth=0.8)
     ax.set_xticks(xh)
     ax.set_xticklabels([DETECTOR_LABELS[d] for d in DETECTOR_ORDER])
-    ax.set_ylabel("Median Raw LLR Score on D0 C0")
-    ax.set_title("H2 Historical D0 Exploratory Comparison (Delimited to D0 in Scenario B)")
-    ax.legend(frameon=False)
-    _save_fig(fig, figs_dir, "fig08_h2_d0_origin", "H2 historical D0 exploratory designed vs cloned comparison", ["data/v2/p11/d0_p11_statistics.json"], manifest)
+    ax.set_ylabel("Median raw LLR")
+    ax.margins(y=0.16)
+    for bars in ax.containers:
+        ax.bar_label(bars, fmt="%.2f", padding=3, fontsize=9)
+    ax.set_title("H2   /   Voice origin on D0 clean audio")
+    _legend(ax, 2, bottom=-0.12)
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig08_h2_d0_origin",
+        "H2 historical D0 exploratory designed vs cloned comparison",
+        ["data/v2/p11/d0_p11_statistics.json"],
+        manifest,
+    )
 
-    # Fig 09: H3 Channel Interaction (C4b - C2 - C3b + C0) on D2
-    h3_eer = [t for t in p16.get("primary_tests_holm", []) if t.get("family") == "H3" and "_eer_" in str(t.get("test_name", "")).lower()]
-    fig, ax = plt.subplots(figsize=(7.8, 3.8))
-    ax.axvline(0.0, color="#1F2937", linestyle="--", linewidth=1.0)
-    min_x, max_x = -27.0, 12.0
-    for idx, t in enumerate(h3_eer):
-        est, lo, hi = float(t["estimate"]), float(t["ci_95_low"]), float(t["ci_95_high"])
-        min_x = min(min_x, lo - 2.0)
-        max_x = max(max_x, hi + 8.5)
-        col = "#D55E00" if est > 0 else "#009E73"
-        ax.errorbar(est, idx, xerr=[[max(0.0, est - lo)], [max(0.0, hi - est)]], fmt="s", color=col, capsize=4, linewidth=1.8)
-        ax.text(hi + 0.6, idx, f"{est:+.2f} pp ({t['verdict']})", va="center", fontsize=7.5)
-    ax.set_xlim(min_x, max_x)
-    ax.set_yticks(np.arange(len(h3_eer)))
-    ax.set_yticklabels([str(t["test_name"]).replace("H3_5dB_interaction_eer_", "") for t in h3_eer])
-    ax.set_xlabel("Interaction ΔEER = C4b − C2 − C3b + C0 (pp, 95% CI)")
-    ax.set_title("H3 Noise × Opus Interaction on D2 (Positive = Super-Additive, Negative = Saturation)")
-    _save_fig(fig, figs_dir, "fig09_h3_channel_interactions", "H3 noise x Opus interaction forest plot on D2", ["data/v2/p16/d2_p16_confirmation.json"], manifest)
+    fig = _forest(
+        p16["primary_tests_holm"],
+        "H3",
+        "H3   /   Noise × Opus interaction on D2",
+        "EER contrast, C4b − C2 − C3b + C0 (pp)   ·   95% CI",
+    )
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig09_h3_channel_interactions",
+        "H3 noise x Opus interaction forest plot on D2",
+        ["data/v2/p16/d2_p16_confirmation.json"],
+        manifest,
+    )
 
     # Fig 10: D3 Language Breakdown (EN vs IT)
     d3_lang = p17.get("d3_lang_metrics", {})
     fig, ax = plt.subplots(figsize=(7.6, 4.0))
     xd = np.arange(len(DETECTOR_ORDER))
-    en_c4b = [d3_lang.get("en", {}).get("C4b_wild05_opus32", {}).get(d, {}).get("eer_pct", np.nan) for d in DETECTOR_ORDER]
-    it_c4b = [d3_lang.get("it", {}).get("C4b_wild05_opus32", {}).get(d, {}).get("eer_pct", np.nan) for d in DETECTOR_ORDER]
+    en_c4b = [d3_lang["en"]["C4b_wild05_opus32"][d]["eer_pct"] for d in DETECTOR_ORDER]
+    it_c4b = [d3_lang["it"]["C4b_wild05_opus32"][d]["eer_pct"] for d in DETECTOR_ORDER]
     ax.bar(xd - 0.18, en_c4b, width=0.35, label="English (EN)", color="#0072B2")
     ax.bar(xd + 0.18, it_c4b, width=0.35, label="Italian (IT)", color="#E69F00", hatch="//")
     ax.set_xticks(xd)
     ax.set_xticklabels([DETECTOR_LABELS[d] for d in DETECTOR_ORDER])
-    ax.set_ylabel("ROCCH-EER (%) on C4b")
-    ax.set_title("D3 (Supertonic-3 ONNX CPU): English vs Italian EER on C4b (5 dB + Opus 32k)")
-    ax.legend(frameon=False)
-    _save_fig(fig, figs_dir, "fig10_language_d3_en_it", "D3 Supertonic-3 English vs Italian EER breakdown on C4b", ["data/v2/p17/d3_p17_summary.json"], manifest)
+    ax.set_ylabel("ROCCH-EER (%)")
+    ax.margins(y=0.14)
+    for bars in ax.containers:
+        ax.bar_label(bars, fmt="%.2f", padding=3, fontsize=9)
+    ax.set_title("D3   /   English and Italian on C4b")
+    _legend(ax, 2, bottom=-0.12)
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig10_language_d3_en_it",
+        "D3 Supertonic-3 English vs Italian EER breakdown on C4b",
+        ["data/v2/p17/d3_p17_summary.json"],
+        manifest,
+    )
 
     # Fig 11: DET Curves on D2 C4b (from actual v2_scores.parquet)
     fig, ax = plt.subplots(figsize=(6.4, 5.4))
@@ -319,10 +514,12 @@ def generate_all_figures(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]
         if "realization_idx" in tdf.columns:
             tdf = tdf[tdf["realization_idx"] == 0]
         sdf = pq.read_table(s_p15).to_pandas()
-        m_det = tdf[["trial_id", "label"]].merge(sdf[["trial_id", "detector_id", "llr_score"]], on="trial_id", how="inner")
+        m_det = tdf[["trial_id", "label"]].merge(
+            sdf[["trial_id", "detector_id", "llr_score"]], on="trial_id", how="inner"
+        )
         for d in DETECTOR_ORDER:
             sub = m_det[m_det["detector_id"] == d]
-            sign = float(per_det_cal.get(d, {}).get("polarity_sign", 1.0))
+            sign = float(per_det_cal[d]["polarity_sign"])
             b = sub[sub["label"] == "bonafide"]["llr_score"].to_numpy(dtype=np.float64) * sign
             s = sub[sub["label"] == "spoof"]["llr_score"].to_numpy(dtype=np.float64) * sign
             if len(b) and len(s):
@@ -330,72 +527,113 @@ def generate_all_figures(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]
                 fpr = np.clip(np.mean(s[:, None] >= thrs[None, :], axis=0), 1e-3, 0.999)
                 fnr = np.clip(np.mean(b[:, None] < thrs[None, :], axis=0), 1e-3, 0.999)
                 st = DETECTOR_STYLE[d]
-                ax.plot(norm.ppf(fpr), norm.ppf(fnr), label=DETECTOR_LABELS[d], color=st["color"], linestyle=st["linestyle"], linewidth=1.8)
-    ticks_p = [0.01, 0.05, 0.10, 0.20, 0.40, 0.60]
+                ax.plot(
+                    norm.ppf(fpr),
+                    norm.ppf(fnr),
+                    label=DETECTOR_LABELS[d],
+                    color=st["color"],
+                    linestyle=st["linestyle"],
+                    linewidth=1.8,
+                )
+    ticks_p = [0.001, 0.01, 0.05, 0.20, 0.50, 0.80, 0.95, 0.99, 0.999]
     ax.set_xticks([norm.ppf(p) for p in ticks_p])
-    ax.set_xticklabels([f"{int(p*100)}%" for p in ticks_p])
+    ax.set_xticklabels([f"{p * 100:g}" for p in ticks_p])
     ax.set_yticks([norm.ppf(p) for p in ticks_p])
-    ax.set_yticklabels([f"{int(p*100)}%" for p in ticks_p])
-    ax.plot([-2.5, 0.5], [-2.5, 0.5], color="#9CA3AF", linestyle=":", linewidth=1.0, label="EER Diagonal")
-    ax.set_xlabel("False Alarm Rate (Spoof Accepted as Bonafide)")
-    ax.set_ylabel("Miss Rate (Bonafide Rejected)")
-    ax.set_title("D2 Confirmatory DET Curves on C4b (5 dB + Opus 32 kbps)")
-    ax.legend(frameon=False, loc="upper right")
-    _save_fig(fig, figs_dir, "fig11_det_curves_d2_c4b", "DET curves on D2 C4b across all four detectors", ["data/v2/p15/v2_scores.parquet", "data/v2/p16/d1_frozen_calibration.json"], manifest)
+    ax.set_yticklabels([f"{p * 100:g}" for p in ticks_p])
+    ax.plot(
+        [-3.1, 3.1],
+        [-3.1, 3.1],
+        color="#9CA3AF",
+        linestyle=":",
+        linewidth=1.0,
+        label="EER Diagonal",
+    )
+    ax.set_xlabel("Spoof accepted (%)")
+    ax.set_ylabel("Bona fide rejected (%)")
+    ax.set_title("D2   /   Detection error trade-off on C4b")
+    ax.grid(True, axis="both")
+    _legend(ax, 3, bottom=-0.18)
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig11_det_curves_d2_c4b",
+        "DET curves on D2 C4b across all four detectors",
+        [
+            "data/v2/p15/v2_trials.parquet",
+            "data/v2/p15/v2_scores.parquet",
+            "data/v2/p16/d1_frozen_calibration.json",
+        ],
+        manifest,
+    )
 
-    # Fig 12: Threshold Lock Drift (actDCF_D1 vs minDCF on D2)
-    fig, ax = plt.subplots(figsize=(8.0, 4.2))
-    for d in DETECTOR_ORDER:
-        drift = [
-            float(d2_cells.get(c, {}).get(d, {}).get("act_dcf_multichannel_d1", np.nan))
-            - float(d2_cells.get(c, {}).get(d, {}).get("min_dcf", np.nan))
+    drift = {
+        d: [
+            d2_cells[c][d]["act_dcf_multichannel_d1"] - d2_cells[c][d]["min_dcf"]
             for c in COND_ORDER
         ]
-        st = DETECTOR_STYLE[d]
-        ax.plot(cx, drift, label=DETECTOR_LABELS[d], color=st["color"], marker=st["marker"], linestyle=st["linestyle"], linewidth=1.8)
-    ax.axhline(0.0, color="#1F2937", linestyle="--", linewidth=0.9)
-    ax.set_xticks(cx)
-    ax.set_xticklabels([COND_SHORT[c] for c in COND_ORDER])
-    ax.set_ylabel("Calibration Penalty (actDCF_D1 − minDCF)")
-    ax.set_title("RQ5 D1-Frozen Threshold Lock Penalty Across Channels on D2")
-    ax.legend(frameon=False, ncol=2)
-    _save_fig(fig, figs_dir, "fig12_thresholds_d1_lock", "D1-frozen threshold calibration penalty across D2 channels", ["data/v2/p16/d2_p16_confirmation.json"], manifest)
+        for d in DETECTOR_ORDER
+    }
+    fig = _profile(
+        channels,
+        drift,
+        "D2   /   Calibration penalty with thresholds fixed on D1",
+        "actDCF − minDCF",
+    )
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig12_thresholds_d1_lock",
+        "D1-frozen threshold calibration penalty across D2 channels",
+        ["data/v2/p16/d2_p16_confirmation.json"],
+        manifest,
+    )
 
-    # Fig 13: Cllr vs minCllr (D2 C4b & D3 C4b)
-    d3_cells = p17.get("d3_cell_metrics", {})
-    fig, ax = plt.subplots(figsize=(7.6, 4.0))
-    xd = np.arange(len(DETECTOR_ORDER))
-    d2_cllr = [d2_cells.get("C4b_wild05_opus32", {}).get(d, {}).get("cllr_bits_d1_cal", np.nan) for d in DETECTOR_ORDER]
-    d2_mcllr = [d2_cells.get("C4b_wild05_opus32", {}).get(d, {}).get("min_cllr_bits", np.nan) for d in DETECTOR_ORDER]
-    d3_cllr = [d3_cells.get("C4b_wild05_opus32", {}).get(d, {}).get("cllr_bits_d1_cal", np.nan) for d in DETECTOR_ORDER]
-    ax.bar(xd - 0.25, d2_mcllr, width=0.24, label="D2 minCllr (ideal)", color="#009E73")
-    ax.bar(xd, d2_cllr, width=0.24, label="D2 Cllr (D1-cal)", color="#0072B2", hatch="//")
-    ax.bar(xd + 0.25, d3_cllr, width=0.24, label="D3 Cllr (D1-cal)", color="#D55E00", hatch="..")
-    ax.axhline(1.0, color="#6B7280", linestyle=":", linewidth=1.0, label="Non-informative (1.0 bit)")
-    ax.set_xticks(xd)
-    ax.set_xticklabels([DETECTOR_LABELS[d] for d in DETECTOR_ORDER])
-    ax.set_ylabel("Log-Likelihood-Ratio Cost (bits)")
-    ax.set_title("Calibration Cost (Cllr vs minCllr) on C4b Under D1-Frozen Platt Scaling")
-    ax.legend(frameon=False, ncol=2)
-    _save_fig(fig, figs_dir, "fig13_calibration_cllr", "Cllr vs minCllr calibration cost on D2 and D3 C4b", ["data/v2/p16/d2_p16_confirmation.json", "data/v2/p17/d3_p17_summary.json"], manifest)
+    c4b = "C4b_wild05_opus32"
+    fig, ax = plt.subplots(figsize=(8, 3.9))
+    ax.grid(False)
+    ax.xaxis.grid(True)
+    ax.axvline(1, color="#516677", linestyle="--")
+    for cells, metric, offset, label, marker, color in [
+        (d2_cells, "min_cllr_bits", -0.22, "D2 minCllr", "o", "#007C62"),
+        (d2_cells, "cllr_bits_d1_cal", 0, "D2 Cllr", "s", "#0072B2"),
+        (p17["d3_cell_metrics"], "cllr_bits_d1_cal", 0.22, "D3 Cllr", "D", "#BF5000"),
+    ]:
+        values = [cells[c4b][d][metric] for d in DETECTOR_ORDER]
+        ax.scatter(
+            values, np.arange(4) + offset, color=color, marker=marker, s=52, label=label, zorder=3
+        )
+    ax.set_yticks(range(4), list(DETECTOR_LABELS.values()))
+    ax.invert_yaxis()
+    ax.set(
+        title="C4b   /   Calibration cost under D1 Platt scaling",
+        xlabel="LLR cost (bits)   ·   Dashed line: uninformative score",
+    )
+    _legend(ax, 3)
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig13_calibration_cllr",
+        "Cllr vs minCllr calibration cost on D2 and D3 C4b",
+        ["data/v2/p16/d2_p16_confirmation.json", "data/v2/p17/d3_p17_summary.json"],
+        manifest,
+    )
 
-    # Fig 14: RQ7 Spectral Occlusion (D0 P11)
-    rq7 = p11.get("rq7_spectral_occlusion", {})
-    bands_order = ("B1_0_1k", "B2_1_2k", "B3_2_4k", "B4_4_8k")
-    band_labels = ("B1 (0–1 kHz)", "B2 (1–2 kHz)", "B3 (2–4 kHz)", "B4 (4–8 kHz)")
-    fig, ax = plt.subplots(figsize=(7.4, 3.9))
-    xs = np.arange(len(bands_order))
-    for det_k in DETECTOR_ORDER:
-        bdict = rq7.get(det_k, {})
-        ys = [float(bdict.get(b, {}).get("mean_abs_delta_llr", np.nan)) for b in bands_order]
-        st = DETECTOR_STYLE[det_k]
-        ax.plot(xs, ys, label=DETECTOR_LABELS[det_k], color=st["color"], marker=st["marker"], linestyle=st["linestyle"], linewidth=1.8)
-    ax.set_xticks(xs)
-    ax.set_xticklabels(band_labels)
-    ax.set_ylabel("Mean |Δ LLR| Upon Band Occlusion")
-    ax.set_title("RQ7 Spectral Band Occlusion Sensitivity Profile (D0 Forensics, N=700)")
-    ax.legend(frameon=False, ncol=2)
-    _save_fig(fig, figs_dir, "fig14_rq7_spectral_occlusion", "RQ7 spectral occlusion sensitivity profile on D0", ["data/v2/p11/d0_p11_statistics.json"], manifest)
+    bands = ("B1_0_1k", "B2_1_2k", "B3_2_4k", "B4_4_8k")
+    rq7 = p11["rq7_spectral_occlusion"]
+    fig = _profile(
+        ["0–1 kHz", "1–2 kHz", "2–4 kHz", "4–8 kHz"],
+        {d: [rq7[d][b]["mean_abs_delta_llr"] for b in bands] for d in DETECTOR_ORDER},
+        "D0   /   Spectral occlusion across 700 clips",
+        "Mean absolute change in LLR",
+    )
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig14_rq7_spectral_occlusion",
+        "RQ7 spectral occlusion sensitivity profile on D0",
+        ["data/v2/p11/d0_p11_statistics.json"],
+        manifest,
+    )
 
     # Fig 15: RQ6 ECAPA-TDNN Identity Manifold (D0 P11)
     rq6 = p11.get("rq6_ecapa_manifold", {}).get("baseline_manifold_metrics", {})
@@ -403,96 +641,117 @@ def generate_all_figures(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]
     tight = rq6.get("intra_speaker_tightness_cosine", {})
     fidel = rq6.get("cloning_fidelity_cosine", {})
     kv = [
-        ("Intra-Speaker: Bonafide", float(tight.get("bonafide", 0.0))),
-        ("Intra-Speaker: Cloned", float(tight.get("cloned", 0.0))),
-        ("Intra-Speaker: Designed (Phantom)", float(tight.get("designed", 0.0))),
-        ("Cloning Fidelity (Steps 8)", float(fidel.get("steps_08", 0.0))),
-        ("Cloning Fidelity (Steps 16)", float(fidel.get("steps_16", 0.0))),
-        ("Cloning Fidelity (Steps 32)", float(fidel.get("steps_32", 0.0))),
-        ("Phantom Nearest-Human Dist.", float(rq6.get("phantom_nearest_human_cosine_dist_mean", 0.0))),
+        ("Intra-speaker: Bonafide", float(tight["bonafide"])),
+        ("Intra-speaker: Cloned", float(tight["cloned"])),
+        ("Intra-speaker: Designed", float(tight["designed"])),
+        ("Cloning fidelity (steps 8)", float(fidel["steps_08"])),
+        ("Cloning fidelity (steps 16)", float(fidel["steps_16"])),
+        ("Cloning fidelity (steps 32)", float(fidel["steps_32"])),
+        ("Nearest human to Phantom", float(rq6["phantom_nearest_human_cosine_dist_mean"])),
     ]
     ys_bar = np.arange(len(kv))
-    ax.barh(ys_bar, [v for _, v in kv], color="#0072B2", edgecolor="#1F2937")
+    ax.barh(ys_bar, [v for _, v in kv], color=["#17698A"] * 6 + ["#BF5000"], height=0.65)
+    ax.grid(False)
+    ax.xaxis.grid(True)
+    ax.invert_yaxis()
+    ax.patches[-1].set_hatch("//")
     for yi, (_, val) in enumerate(kv):
         ax.text(val + 0.015, yi, f"{val:.3f}", va="center", fontsize=8)
     ax.set_xlim(0.0, 1.02)
     ax.set_yticks(ys_bar)
     ax.set_yticklabels([k for k, _ in kv])
-    ax.set_xlabel("Cosine Similarity / Distance (192-d ECAPA-TDNN, N=3,500)")
-    ax.set_title("RQ6 ECAPA-TDNN Speaker Identity Manifold Summary (D0)")
-    _save_fig(fig, figs_dir, "fig15_rq6_identity_ecapa", "RQ6 ECAPA-TDNN identity manifold summary on D0", ["data/v2/p11/d0_p11_statistics.json"], manifest)
+    ax.set_xlabel("Cosine similarity   ·   Hatched bar: cosine distance")
+    ax.set_title("D0   /   ECAPA-TDNN speaker identity")
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig15_rq6_identity_ecapa",
+        "RQ6 ECAPA-TDNN identity manifold summary on D0",
+        ["data/v2/p11/d0_p11_statistics.json"],
+        manifest,
+    )
 
-    # Fig 16: P13 Power Curves (Finalists)
-    fins = p13.get("finalists_5000", [])
-    fig, ax = plt.subplots(figsize=(7.6, 4.0))
-    if fins:
-        hrs = [float(f.get("cost", {}).get("est_total_phase2_h", 0.0)) for f in fins]
-        pwr = [float(f.get("min_primary_power_refined", 0.0)) * 100.0 for f in fins]
-        scn = [str(f.get("scenario", "?")) for f in fins]
-        offsets_y = [6, -12, 6, 6, -12, 6]
-        for idx_f, (h_i, p_i, s_i, f_i) in enumerate(zip(hrs, pwr, scn, fins, strict=True)):
-            col = "#0072B2" if s_i.startswith("B") else "#D55E00"
-            mk = "s" if s_i.startswith("B") else "o"
-            lbl = "Scenario B (no clones)" if s_i.startswith("B") else "Scenario A (with clones)"
-            ax.scatter(h_i, p_i, color=col, marker=mk, s=65, label=lbl)
-            ax.annotate(
-                f"{s_i[:1]}: N2={f_i.get('n_d2_speakers')}, P={f_i.get('prompts_per_speaker')}",
-                (h_i, p_i),
-                textcoords="offset points",
-                xytext=(6, offsets_y[idx_f % len(offsets_y)]),
-                fontsize=7.5,
-            )
-    ax.axhline(80.0, color="#009E73", linestyle="--", linewidth=1.1, label="80% Target Power")
-    ax.set_ylim(78.0, 102.5)
-    ax.set_xlabel("Estimated Phase 2 Active Compute Cost (hours)")
-    ax.set_ylabel("Minimum Primary Hypothesis Power (%)")
-    ax.set_title("P13 Hierarchical Power vs Compute Cost (5,000 Monte Carlo Sims)")
-    handles, labels = ax.get_legend_handles_labels()
-    uniq = dict(zip(labels, handles, strict=True))
-    ax.legend(uniq.values(), uniq.keys(), frameon=False, loc="lower right")
-    _save_fig(fig, figs_dir, "fig16_p13_power_curves", "P13 hierarchical power vs active compute hours for design finalists", ["data/v2/p13/p13_power_simulations.json"], manifest)
+    fig, ax = plt.subplots(figsize=(8.8, 4.25))
+    for f in p13["finalists_5000"]:
+        hours = f["cost"]["est_total_phase2_h"]
+        power = 100 * f["min_primary_power_refined"]
+        scenario = f["scenario"][0]
+        color, marker = ("#0072B2", "s") if scenario == "B" else ("#BF5000", "o")
+        ax.scatter(hours, power, color=color, marker=marker, s=65)
+        label = f"{scenario}   {f['n_d2_speakers']} × {f['prompts_per_speaker']}"
+        ax.annotate(
+            label,
+            (hours, power),
+            xytext=(0, 10),
+            textcoords="offset points",
+            ha="center",
+            fontsize=9,
+            weight="bold",
+        )
+    ax.margins(x=0.1, y=0.23)
+    ax.yaxis.set_major_formatter(StrMethodFormatter("{x:.1f}"))
+    ax.set(
+        title="P13   /   Power and compute cost for six candidate designs",
+        xlabel="Estimated active hours   ·   A: with clones   /   B: no new clones",
+        ylabel="Minimum primary power (%)",
+    )
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig16_p13_power_curves",
+        "P13 hierarchical power vs active compute hours for design finalists",
+        ["data/v2/p13/p13_power_simulations.json"],
+        manifest,
+    )
 
-    # Fig 17: Cross-Cohort Generalization (D0, D2, D3, D4 on C4b)
-    ceer = gen.get("cohort_eer_matrix", {})
-    fig, ax = plt.subplots(figsize=(8.2, 4.4))
+    ceer = gen["cohort_eer_matrix"]
     cohs = ["D0", "D2", "D3", "D4"]
-    xc = np.arange(len(cohs))
-    bw = 0.19
-    for idx_d, d in enumerate(DETECTOR_ORDER):
-        vals = [ceer.get(c, {}).get("C4b_wild05_opus32", {}).get(d, np.nan) for c in cohs]
-        vals_clean = [float(v) if v is not None else np.nan for v in vals]
-        st = DETECTOR_STYLE[d]
-        offset = (idx_d - 1.5) * bw
-        ax.bar(xc + offset, vals_clean, width=bw, label=DETECTOR_LABELS[d], color=st["color"], hatch=st["hatch"], edgecolor="#1F2937", linewidth=0.6)
-    ax.set_xticks(xc)
-    ax.set_xticklabels(["D0\n(OmniVoice Hist.)", "D2\n(OmniVoice Conf.)", "D3\n(Supertonic-3)", "D4\n(MLAAD-tiny Ext.)"])
-    ax.set_ylabel("ROCCH-EER (%) on C4b (5 dB + Opus 32k)")
-    ax.set_title("Cross-Cohort Generalization on C4b: Detector Ranking Reversal Across Generators")
-    ax.legend(frameon=False, ncol=2)
-    _save_fig(fig, figs_dir, "fig17_cross_cohort_generalization", "Cross-cohort C4b EER generalization across D0, D2, D3, and D4", ["data/v2/p18/generalization_matrix.json"], manifest)
+    fig, ax = plt.subplots(figsize=(7.8, 3.6))
+    values = np.array([[ceer[c][c4b][d] for c in cohs] for d in DETECTOR_ORDER])
+    _matrix(
+        ax,
+        values,
+        ["D0\nOmniVoice", "D2\nOmniVoice", "D3\nSupertonic-3", "D4\nMLAAD-tiny"],
+        "C4b   /   EER (%) with the lowest rate highlighted per cohort",
+        highlight_min=True,
+    )
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig17_cross_cohort_generalization",
+        "Cross-cohort C4b EER generalization across D0, D2, D3, and D4",
+        ["data/v2/p18/generalization_matrix.json"],
+        manifest,
+    )
 
-    # Fig 18: Unified Degradation & Calibration Drift Synthesis
-    deg = gen.get("degradation_c4b_minus_base_eer", {})
-    cdrift = gen.get("calibration_drift_c4b_act_minus_min_dcf", {})
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 3.8))
-    for idx_d, d in enumerate(DETECTOR_ORDER):
-        st = DETECTOR_STYLE[d]
-        v_deg = [float(deg.get(c, {}).get(d) or 0.0) for c in ("D2", "D3", "D4")]
-        v_cal = [float(cdrift.get(c, {}).get(d) or 0.0) for c in ("D2", "D3", "D4")]
-        xs3 = np.arange(3)
-        ax1.plot(xs3, v_deg, label=DETECTOR_LABELS[d], color=st["color"], marker=st["marker"], linestyle=st["linestyle"], linewidth=1.7)
-        ax2.plot(xs3, v_cal, label=DETECTOR_LABELS[d], color=st["color"], marker=st["marker"], linestyle=st["linestyle"], linewidth=1.7)
-    for ax_i in (ax1, ax2):
-        ax_i.set_xticks(np.arange(3))
-        ax_i.set_xticklabels(["D2\n(OmniVoice)", "D3\n(Supertonic-3)", "D4\n(MLAAD-tiny)"])
-    ax1.set_ylabel("ΔEER: C4b − Base (pp)")
-    ax1.set_title("Channel Degradation Magnitude")
-    ax2.set_ylabel("actDCF_D1 − minDCF on C4b")
-    ax2.set_title("D1-Frozen Calibration Drift")
-    ax2.legend(frameon=False, fontsize=7.5)
-    fig.suptitle("TRACE-Spoof 2.0 Synthesis: Discrimination Degradation vs Calibration Drift", y=1.02)
-    _save_fig(fig, figs_dir, "fig18_verdict_synthesis", "Unified degradation vs calibration drift synthesis across D2, D3, and D4", ["data/v2/p18/generalization_matrix.json"], manifest)
+    fig, axes = plt.subplots(1, 2, figsize=(9.4, 3.45), gridspec_kw={"wspace": 0.55})
+    for ax, key, title, precision in [
+        (axes[0], "degradation_c4b_minus_base_eer", "C4b − baseline EER (pp)", 2),
+        (axes[1], "calibration_drift_c4b_act_minus_min_dcf", "C4b actDCF (D1) − minDCF", 3),
+    ]:
+        values = np.array([[gen[key][c][d] for c in cohs[1:]] for d in DETECTOR_ORDER])
+        _matrix(ax, values, cohs[1:], title, precision=precision)
+    fig.text(
+        0.5,
+        0.01,
+        "Baseline: C0 for D2/D3, normalized audio for D4   ·   Bars show absolute size within each panel",
+        ha="center",
+        fontsize=10,
+    )
+    _save_fig(
+        fig,
+        figs_dir,
+        "fig18_verdict_synthesis",
+        "Unified degradation vs calibration drift synthesis across D2, D3, and D4",
+        ["data/v2/p18/generalization_matrix.json"],
+        manifest,
+    )
 
     manifest_path = figs_dir / "figures_manifest.json"
     atomic_write_json(manifest_path, {"n_figures": len(manifest), "figures": manifest})
-    return {"figs_dir": str(figs_dir), "n_figures": len(manifest), "manifest_path": str(manifest_path), "figures": manifest}
+    return {
+        "figs_dir": str(figs_dir),
+        "n_figures": len(manifest),
+        "manifest_path": str(manifest_path),
+        "figures": manifest,
+    }
