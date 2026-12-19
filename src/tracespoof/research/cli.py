@@ -294,6 +294,12 @@ def _dispatch_pipeline(pid: str, *, db: ResearchDB, paths: ResearchPaths) -> dic
     if pid == "P16":
         from tracespoof.research.p16_confirm import run_p16_confirm
         return run_p16_confirm(db=db, paths=paths)
+    if pid == "P17":
+        from tracespoof.research.p17_d3_engine import run_p17_d3_engine
+        return run_p17_d3_engine(db=db, paths=paths)
+    if pid == "P18":
+        from tracespoof.research.p18_d4_external import run_p18_d4_external
+        return run_p18_d4_external(db=db, paths=paths)
     console.print(f"[yellow]Pipeline {pid} is not yet implemented.[/yellow]")
     raise typer.Exit(code=2)
 

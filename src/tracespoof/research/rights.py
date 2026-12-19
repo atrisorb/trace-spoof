@@ -190,6 +190,77 @@ def default_d0_permissions() -> list[PermissionRecord]:
     return records
 
 
+def default_phase3_permissions() -> list[PermissionRecord]:
+    """Granular rights matrix for Phase 3 external generator (D3) and external corpus (D4)."""
+    records: list[PermissionRecord] = []
+
+    # 1. Supertonic 3 ONNX CPU (BigScience Open RAIL-M)
+    for rt, st, restr in [
+        ("analysis", "AUTHORIZED", "BigScience Open RAIL-M; non-harmful academic evaluation."),
+        ("transformation", "AUTHORIZED", "Symmetric channel degradation for defensive evaluation."),
+        ("generation", "AUTHORIZED", "Official built-in voice presets (F1-F5, M1-M5); no real human cloning."),
+        ("embedding", "AUTHORIZED", "Synthetic voice embeddings; no human PII."),
+        ("redistribution", "RESTRICTED", "Open RAIL-M permits redistribution with license & Attachment A use-based restrictions attached."),
+    ]:
+        records.append(
+            PermissionRecord(
+                asset_scope="cohort:D3:supertonic3",
+                cohort_id="D3",
+                right_type=rt,  # type: ignore[arg-type]
+                status=st,  # type: ignore[arg-type]
+                speaker_permission="NOT_APPLICABLE",
+                license_id="BigScience-OpenRAIL-M",
+                source_url="https://huggingface.co/Supertone/supertonic-3",
+                evidence="Verified Supertone/supertonic-3 LICENSE (BigScience Open RAIL-M) and 10 official presets.",
+                restrictions=restr,
+            )
+        )
+
+    # 2. MLAAD v8 (CC BY-NC 4.0)
+    for rt, st, restr in [
+        ("analysis", "AUTHORIZED", "Non-commercial academic research under CC BY-NC 4.0 (Mueller et al., 2024)."),
+        ("transformation", "AUTHORIZED", "Non-commercial DSP evaluation; indicate modifications."),
+        ("embedding", "AUTHORIZED", "Non-commercial research analysis only."),
+        ("redistribution", "PROHIBITED", "CC BY-NC 4.0 is non-commercial; exclude MLAAD audio from CC BY Open bundle (scores/hashes only in Reproducible tier)."),
+    ]:
+        records.append(
+            PermissionRecord(
+                asset_scope="cohort:D4:mlaad",
+                cohort_id="D4",
+                right_type=rt,  # type: ignore[arg-type]
+                status=st,  # type: ignore[arg-type]
+                speaker_permission="NOT_APPLICABLE",
+                license_id="CC-BY-NC-4.0",
+                source_url="https://huggingface.co/datasets/mueller91/MLAAD",
+                evidence="Verified mueller91/MLAAD v8 LICENSE (CC BY-NC 4.0, non-commercial research).",
+                restrictions=restr,
+            )
+        )
+
+    # 3. External bonafide for D4 (M-AILABS / held-out MLS disjoint speakers)
+    for rt, st, restr in [
+        ("analysis", "AUTHORIZED", "Public academic speech corpus; disjoint from D0/D1/D2."),
+        ("transformation", "AUTHORIZED", "Symmetric channel degradation for defensive evaluation."),
+        ("embedding", "AUTHORIZED", "Research analysis only; no raw biometric release."),
+        ("redistribution", "RESTRICTED", "Keep external D4 audio local; publish hashes, provenance, and scores in Reproducible tier."),
+    ]:
+        records.append(
+            PermissionRecord(
+                asset_scope="cohort:D4:bonafide_external",
+                cohort_id="D4",
+                right_type=rt,  # type: ignore[arg-type]
+                status=st,  # type: ignore[arg-type]
+                speaker_permission="UNVERIFIED",
+                license_id="CC-BY-4.0 / M-AILABS-Public",
+                source_url="https://huggingface.co/datasets/psiyou/m-ailabs-it_IT",
+                evidence="Public external speech corpora used strictly for evaluation (no cloning, no redistribution).",
+                restrictions=restr,
+            )
+        )
+
+    return records
+
+
 def seed_permissions(db: ResearchDB, records: list[PermissionRecord] | None = None) -> int:
     """Idempotently insert permission records into DuckDB without overwriting revocations."""
     recs = records if records is not None else default_d0_permissions()
