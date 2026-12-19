@@ -1,0 +1,10 @@
+Condition,Codec,Bitrate_kbps,BG_SNR_dB,Loudness,Cohorts
+C0_clean_wav,PCM-16 WAV,256,None,-23 LUFS / -1 dBTP,"D0, D1, D2, D3"
+C1_opus_16k,libopus,16,None,-23 LUFS / -1 dBTP,"D0, D1, D2, D3"
+C2_opus_32k,libopus,32,None,-23 LUFS / -1 dBTP,"D0, D1, D2, D3, D4"
+C3a_bg15_wav,PCM-16 WAV,256,+15 dB (P.56),-23 LUFS / -1 dBTP,"D0, D1, D2, D3"
+C3b_bg05_wav,PCM-16 WAV,256,+5 dB (P.56),-23 LUFS / -1 dBTP,"D0, D1, D2, D3, D4"
+C4a_wild15_opus32,libopus,32,+15 dB (P.56),-23 LUFS / -1 dBTP,"D0, D1, D2, D3"
+C4b_wild05_opus32,libopus,32,+5 dB (P.56),-23 LUFS / -1 dBTP,"D0, D1, D2, D3, D4"
+D4_orig_16k,Native resampled,Source,Native,Original (unnormalized),D4 only (not labeled clean)
+D4_norm_lufs23,PCM-16 WAV,256,Native,-23 LUFS / -1 dBTP,D4 only (not labeled clean)

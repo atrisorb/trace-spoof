@@ -1,0 +1,30 @@
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Exploratory D0 vs Confirmatory D2 EER and minDCF comparison.}
+\label{tab:tab09_d0_vs_d2_comparison}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+\textbf{Condition} & \textbf{Detector} & \textbf{D0\_EER\_pct} & \textbf{D2\_EER\_pct} & \textbf{Delta\_EER\_pp} & \textbf{D0\_minDCF} & \textbf{D2\_minDCF} \\
+\midrule
+C0\_clean\_wav & AASIST & 32.93 & 29.59 & -3.35 & 0.8923 & 0.7573 \\
+C0\_clean\_wav & RawNet2 & 6.21 & 1.59 & -4.62 & 0.1733 & 0.0391 \\
+C0\_clean\_wav & SSL-AASIST (XLS-R) & 34.98 & 38.33 & 3.35 & 0.9323 & 0.952 \\
+C0\_clean\_wav & WavLM-Forensic & 27.01 & 22.19 & -4.82 & 0.7605 & 0.5615 \\
+C2\_opus\_32k & AASIST & 33.99 & 29.58 & -4.41 & 0.8997 & 0.7689 \\
+C2\_opus\_32k & RawNet2 & 37.63 & 21.31 & -16.32 & 0.8643 & 0.5362 \\
+C2\_opus\_32k & SSL-AASIST (XLS-R) & 31.11 & 34.52 & 3.41 & 0.8551 & 0.863 \\
+C2\_opus\_32k & WavLM-Forensic & 27.96 & 22.4 & -5.57 & 0.7599 & 0.5666 \\
+C3b\_bg05\_wav & AASIST & 44.48 & 42.24 & -2.24 & 0.9997 & 0.9942 \\
+C3b\_bg05\_wav & RawNet2 & 27.97 & 24.02 & -3.95 & 0.5457 & 0.4141 \\
+C3b\_bg05\_wav & SSL-AASIST (XLS-R) & 47.24 & 42.84 & -4.4 & 0.997 & 0.9994 \\
+C3b\_bg05\_wav & WavLM-Forensic & 43.69 & 44.28 & 0.6 & 0.9653 & 0.9458 \\
+C4b\_wild05\_opus32 & AASIST & 45.41 & 45.17 & -0.24 & 1 & 0.9935 \\
+C4b\_wild05\_opus32 & RawNet2 & 36.45 & 22.49 & -13.96 & 0.8549 & 0.5024 \\
+C4b\_wild05\_opus32 & SSL-AASIST (XLS-R) & 45.79 & 41.54 & -4.25 & 0.9947 & 0.9994 \\
+C4b\_wild05\_opus32 & WavLM-Forensic & 43.69 & 43.05 & -0.64 & 0.9613 & 0.937 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

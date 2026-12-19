@@ -21,10 +21,10 @@ All four evaluated detectors are open-weight anti-spoofing models executed local
 - **Precision / Batch**: FP16 (audited vs FP32 in `P10`), batch size 8.
 - **Training Base**: ASVspoof 2019 LA fine-tuning on multilingual XLS-R pretraining.
 - **D4 Independence**: `PLAUSIBLE_INDEPENDENT` (pretraining uses MLS/CommonVoice speech without MLAAD spoof labels).
-- **Observed Behavior**: Sensitive to OmniVoice diffusion steps on `D2` `C0` (`+8.91 pp`, `p_adj=0.0018`), but delivers the strongest cross-generator generalization on `D3` `C4b` (`28.29%` EER, `actDCF_D1 = 0.947`) and `D4` `C4b`.
+- **Observed Behavior**: Sensitive to OmniVoice diffusion steps on `D2` `C0` (`+8.91 pp`, `p_adj=0.0018`), #1 on `D3` Supertonic-3 `C4b` (`28.29%` EER, `actDCF_D1 = 0.947`), and maintains low `D1`-frozen calibration drift across all cohorts (`+0.03` to `+0.15`).
 
 ## 4. WavLM-Forensic (`wavlm_forensic`)
 - **Architecture**: WavLM-Large self-supervised front-end + forensic classification head (Chen et al., IEEE JSTSP 2022, DOI: `10.1109/JSTSP.2022.3188113`).
 - **Precision / Batch**: FP16 (audited vs FP32 in `P10`), batch size 12.
 - **D4 Independence**: `UNKNOWN_POSSIBLE_OVERLAP` (multi-corpus fine-tuning; documented transparently in `generalization_matrix.json`).
-- **Observed Behavior**: Sensitive to diffusion steps on `D2` `C0` (`+6.21 pp`, `p_adj=0.0018`); contrary to exploratory `D0` (`H4`), trails `RawNet2` on `D2` `C3b`/`C4b` by ~20 pp EER.
+- **Observed Behavior**: Sensitive to diffusion steps on `D2` `C0` (`+6.21 pp`, `p_adj=0.0018`); contrary to exploratory `D0` (`H4`), trails `RawNet2` on `D2` `C3b`/`C4b` by ~20 pp EER, but leads external `D4` (`MLAAD-tiny` 64 models) across all 5 conditions (`19.05%` norm, `18.38%` C2, `33.73%` C4b) with minimal calibration drift (`+0.02` to `+0.11`).

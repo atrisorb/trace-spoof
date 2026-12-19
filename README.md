@@ -1,9 +1,33 @@
-# TRACE-Spoof
+# TRACE-Spoof 2.0
 
 **T**rajectory, **R**eal-world **A**coustics, **C**odec & **E**ntity-genesis Benchmark for Speech Anti-Spoofing.
 
-> [Working paper (PDF)](paper/main.pdf): *"TRACE-Spoof: Auditing Speech Deepfake Detectors Across Diffusion Trajectories,
-> Phantom Voice Design, and In-the-Wild Opus Channels"* (target: Interspeech / ICASSP / ASVspoof Workshop).
+> **TRACE-Spoof 2.0 (Benchmark `2.0` / Toolkit `1.0.0` / Report `2.0` / Open `1.0` — Completion Level L4 + L5 local readiness)**
+> - **EN Scientific Report**: [`reports/v2/trace_spoof_v2_report_en.pdf`](reports/v2/trace_spoof_v2_report_en.pdf)
+> - **IT Executive Synthesis**: [`reports/v2/trace_spoof_v2_sintesi_it.pdf`](reports/v2/trace_spoof_v2_sintesi_it.pdf)
+> - **Technical Supplement**: [`reports/v2/trace_spoof_v2_supplement.pdf`](reports/v2/trace_spoof_v2_supplement.pdf)
+> - **Preregistration (`prereg-v2.0`)**: [`docs/preregistration_protocol_v2.md`](docs/preregistration_protocol_v2.md)
+> - **Governance & Cards**: [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md) · [`docs/DETECTOR_CARDS.md`](docs/DETECTOR_CARDS.md) · [`docs/ETHICS.md`](docs/ETHICS.md) · [`docs/LICENSES_MATRIX.md`](docs/LICENSES_MATRIX.md) · [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) · [`docs/REPRODUCIBILITY.md`](docs/REPRODUCIBILITY.md)
+> - **Legacy v1 Working Paper**: [`paper/main.pdf`](paper/main.pdf) (immutable historical `D0` baseline)
+
+### Headline Cross-Cohort Results (`C4b`: +5 dB Noise + Opus 32 kbps, `D1`-Frozen Calibration)
+
+| Cohort | Generator / Corpus | AASIST EER | RawNet2 EER | SSL-AASIST (XLS-R) EER | WavLM-Forensic EER | #1 Leader |
+|---|---|---:|---:|---:|---:|---|
+| **D0** (Hist.) | OmniVoice (4 spk, 14,784 scores) | 45.41% | **36.45%** | 45.79% | 43.69% | RawNet2 |
+| **D2** (Conf.) | OmniVoice Scenario B (48 spk, 67,704 scores) | 45.17% | **22.49%** | 41.54% | 43.05% | **RawNet2** |
+| **D3** (Cross-Gen) | Supertonic-3 ONNX CPU (640 masters, 17,920 scores) | 48.88% | 36.42% | **28.29%** | 44.11% | **SSL-AASIST** |
+| **D4** (External) | MLAAD-tiny 64 EN models + MLS (994 masters, 19,880 scores) | 46.78% | 37.11% | 42.34% | **33.73%** | **WavLM-Forensic** |
+
+**Key Takeaways**:
+1. **Three-way ranking reversal across generators**: No single detector dominates on `C4b` (`D2`: RawNet2, `D3`: SSL-AASIST, `D4`: WavLM-Forensic).
+2. **Calibration stability splits SSL vs raw-waveform**: Under `D1`-frozen thresholds, SSL models maintain tiny calibration drift (`actDCF − minDCF` = `+0.02` to `+0.15`), while raw-waveform detectors suffer severe Opus calibration collapse (`+0.65` to `+1.19`).
+3. **Confirmatory `H1` on `D2`**: Increasing OmniVoice diffusion steps (`8 → 32`) degrades SSL detectors (`+8.91 pp` XLS-R, `+6.21 pp` WavLM, `p_adj=0.0018`), while `RawNet2` is step-invariant (`+0.37 pp`, equivalent within `±3 pp`).
+4. **CPU-only Reproducibility (`R1`)**: All `104/104` cohort × detector × condition cells verified on CPU via `uv run tracespoof research reproduce --from-scores` (`106` acceptance tests passing). External data validation (`D4`) is explicitly distinct from independent third-party code replication (`NOT_YET_PERFORMED_BY_EXTERNAL_REVIEWER`).
+
+---
+
+## v1 Baseline Overview (`D0`)
 
 TRACE-Spoof is a controlled, bilingual (EN + IT) factorial benchmark and an open-source toolkit
 (`tracespoof`) for **auditing** speech deepfake detectors. It measures how detector performance shifts

@@ -1,0 +1,282 @@
+{
+  "n_tables": 22,
+  "p15_gate_present": true,
+  "tables": [
+    {
+      "caption": "TRACE-Spoof 2.0 cohort inventory across D0--D4.",
+      "cols": 8,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab01_corpus_overview.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab01_corpus_overview.parquet",
+      "rows": 5,
+      "source_files": [
+        "data/v2/reports/g15_p15.json",
+        "data/v2/p17/d3_p17_summary.json",
+        "data/v2/p18/d4_p18_summary.json"
+      ],
+      "table_id": "tab01_corpus_overview",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab01_corpus_overview.tex"
+    },
+    {
+      "caption": "Scoped rights and redistribution matrix persisted in DuckDB.",
+      "cols": 4,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab02_rights_matrix.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab02_rights_matrix.parquet",
+      "rows": 69,
+      "source_files": [
+        "data/v2/research.duckdb"
+      ],
+      "table_id": "tab02_rights_matrix",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab02_rights_matrix.tex"
+    },
+    {
+      "caption": "Evaluated anti-spoofing detectors, hardware precision, D1 polarity, and D4 independence.",
+      "cols": 7,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab03_detector_specs.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab03_detector_specs.parquet",
+      "rows": 4,
+      "source_files": [
+        "data/v2/p16/d1_frozen_calibration.json",
+        "data/v2/p18/d4_p18_summary.json"
+      ],
+      "table_id": "tab03_detector_specs",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab03_detector_specs.tex"
+    },
+    {
+      "caption": "Symmetric common-offset DSP degradation conditions and D4 external conditions.",
+      "cols": 6,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab04_channel_conditions.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab04_channel_conditions.parquet",
+      "rows": 9,
+      "source_files": [
+        "configs/experiment.yaml"
+      ],
+      "table_id": "tab04_channel_conditions",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab04_channel_conditions.tex"
+    },
+    {
+      "caption": "ASR Word Error Rate (WER) and duration QC summary across cohorts.",
+      "cols": 6,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab05_qc_asr_summary.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab05_qc_asr_summary.parquet",
+      "rows": 3,
+      "source_files": [
+        "data/v2/p9/d0_audio_quality.parquet",
+        "data/v2/p15/v2_audio_quality.parquet",
+        "data/v2/p17/d3_audio_quality.parquet"
+      ],
+      "table_id": "tab05_qc_asr_summary",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab05_qc_asr_summary.tex"
+    },
+    {
+      "caption": "D0 historical cohort independent metric audit (28 detector x condition cells).",
+      "cols": 6,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab06_d0_metrics.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab06_d0_metrics.parquet",
+      "rows": 28,
+      "source_files": [
+        "data/v2/p10/d0_independent_metrics.json"
+      ],
+      "table_id": "tab06_d0_metrics",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab06_d0_metrics.tex"
+    },
+    {
+      "caption": "D2 confirmatory cohort performance across all 28 detector x condition cells (D1-frozen calibration).",
+      "cols": 9,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab07_d2_metrics.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab07_d2_metrics.parquet",
+      "rows": 28,
+      "source_files": [
+        "data/v2/p16/d2_p16_confirmation.json"
+      ],
+      "table_id": "tab07_d2_metrics",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab07_d2_metrics.tex"
+    },
+    {
+      "caption": "Preregistered confirmatory hypothesis tests on D2 (B=10,000 hierarchical cluster bootstrap, Holm-Bonferroni).",
+      "cols": 8,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab08_d2_primary_hypotheses.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab08_d2_primary_hypotheses.parquet",
+      "rows": 18,
+      "source_files": [
+        "data/v2/p16/d2_p16_confirmation.json"
+      ],
+      "table_id": "tab08_d2_primary_hypotheses",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab08_d2_primary_hypotheses.tex"
+    },
+    {
+      "caption": "Exploratory D0 vs Confirmatory D2 EER and minDCF comparison.",
+      "cols": 7,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab09_d0_vs_d2_comparison.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab09_d0_vs_d2_comparison.parquet",
+      "rows": 16,
+      "source_files": [
+        "data/v2/p10/d0_independent_metrics.json",
+        "data/v2/p16/d2_p16_confirmation.json"
+      ],
+      "table_id": "tab09_d0_vs_d2_comparison",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab09_d0_vs_d2_comparison.tex"
+    },
+    {
+      "caption": "D1-frozen polarity, clean-locked thresholds, and multichannel Platt calibration parameters.",
+      "cols": 5,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab10_d1_calibration_params.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab10_d1_calibration_params.parquet",
+      "rows": 4,
+      "source_files": [
+        "data/v2/p16/d1_frozen_calibration.json"
+      ],
+      "table_id": "tab10_d1_calibration_params",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab10_d1_calibration_params.tex"
+    },
+    {
+      "caption": "D3 cross-generator cohort (Supertonic-3 ONNX CPU) performance with D1-frozen calibration.",
+      "cols": 8,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab11_d3_metrics.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab11_d3_metrics.parquet",
+      "rows": 28,
+      "source_files": [
+        "data/v2/p17/d3_p17_summary.json"
+      ],
+      "table_id": "tab11_d3_metrics",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab11_d3_metrics.tex"
+    },
+    {
+      "caption": "D3 (Supertonic-3) English vs Italian EER and minDCF breakdown.",
+      "cols": 7,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab12_d3_language_breakdown.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab12_d3_language_breakdown.parquet",
+      "rows": 16,
+      "source_files": [
+        "data/v2/p17/d3_p17_summary.json"
+      ],
+      "table_id": "tab12_d3_language_breakdown",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab12_d3_language_breakdown.tex"
+    },
+    {
+      "caption": "D4 external corpus (MLAAD-tiny + disjoint MLS EN) performance with D1-frozen calibration.",
+      "cols": 8,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab13_d4_metrics.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab13_d4_metrics.parquet",
+      "rows": 20,
+      "source_files": [
+        "data/v2/p18/d4_p18_summary.json"
+      ],
+      "table_id": "tab13_d4_metrics",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab13_d4_metrics.tex"
+    },
+    {
+      "caption": "Cross-cohort EER (%) generalization matrix across D0, D2, D3, and D4.",
+      "cols": 6,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab14_cross_cohort_eer_matrix.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab14_cross_cohort_eer_matrix.parquet",
+      "rows": 16,
+      "source_files": [
+        "data/v2/p18/generalization_matrix.json"
+      ],
+      "table_id": "tab14_cross_cohort_eer_matrix",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab14_cross_cohort_eer_matrix.tex"
+    },
+    {
+      "caption": "C4b channel degradation (pp EER) and D1-frozen calibration drift across cohorts.",
+      "cols": 4,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab15_generalization_drift_ranks.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab15_generalization_drift_ranks.parquet",
+      "rows": 16,
+      "source_files": [
+        "data/v2/p18/generalization_matrix.json"
+      ],
+      "table_id": "tab15_generalization_drift_ranks",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab15_generalization_drift_ranks.tex"
+    },
+    {
+      "caption": "Synthesis repeatability and stochasticity variance on D2 and D3.",
+      "cols": 5,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab16_repeatability_summary.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab16_repeatability_summary.parquet",
+      "rows": 2,
+      "source_files": [
+        "data/v2/p16/d2_p16_confirmation.json",
+        "data/v2/p17/d3_p17_summary.json"
+      ],
+      "table_id": "tab16_repeatability_summary",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab16_repeatability_summary.tex"
+    },
+    {
+      "caption": "D0 identity manifold (RQ6 ECAPA-TDNN) and spectral occlusion (RQ7) summary.",
+      "cols": 3,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab17_rq6_ecapa_and_rq7_spectral.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab17_rq6_ecapa_and_rq7_spectral.parquet",
+      "rows": 2,
+      "source_files": [
+        "data/v2/p11/d0_p11_statistics.json"
+      ],
+      "table_id": "tab17_rq6_ecapa_and_rq7_spectral",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab17_rq6_ecapa_and_rq7_spectral.tex"
+    },
+    {
+      "caption": "RQ9 equal-weight D1-frozen fusion vs best single detector on C4b across D2, D3, and D4.",
+      "cols": 5,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab18_rq9_fusion_comparison.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab18_rq9_fusion_comparison.parquet",
+      "rows": 3,
+      "source_files": [
+        "data/v2/p16/d2_p16_confirmation.json",
+        "data/v2/p17/d3_p17_summary.json",
+        "data/v2/p18/d4_p18_summary.json"
+      ],
+      "table_id": "tab18_rq9_fusion_comparison",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab18_rq9_fusion_comparison.tex"
+    },
+    {
+      "caption": "Methodological sensitivity audit (QC filtering, FP16/FP32, LOSO, and framing).",
+      "cols": 5,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab19_confounder_sensitivity.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab19_confounder_sensitivity.parquet",
+      "rows": 4,
+      "source_files": [
+        "data/v2/p9/all_vs_qc_comparison.json",
+        "data/v2/p10/d0_independent_metrics.json",
+        "data/v2/p12/d0_p12_confounders.json"
+      ],
+      "table_id": "tab19_confounder_sensitivity",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab19_confounder_sensitivity.tex"
+    },
+    {
+      "caption": "P13 hierarchical power simulation finalists (5,000 Monte Carlo replications).",
+      "cols": 6,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab20_power_design_finalists.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab20_power_design_finalists.parquet",
+      "rows": 6,
+      "source_files": [
+        "data/v2/p13/p13_power_simulations.json"
+      ],
+      "table_id": "tab20_power_design_finalists",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab20_power_design_finalists.tex"
+    },
+    {
+      "caption": "Pipeline gate ledger and cumulative active compute budget (cap 336.0 h).",
+      "cols": 6,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab21_compute_budget_and_gates.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab21_compute_budget_and_gates.parquet",
+      "rows": 13,
+      "source_files": [
+        "data/v2/research.duckdb"
+      ],
+      "table_id": "tab21_compute_budget_and_gates",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab21_compute_budget_and_gates.tex"
+    },
+    {
+      "caption": "Cross-cohort hypothesis and research question verdict synthesis (D0--D4).",
+      "cols": 5,
+      "csv": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab22_verdict_synthesis.csv",
+      "parquet": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab22_verdict_synthesis.parquet",
+      "rows": 7,
+      "source_files": [
+        "data/v2/p18/generalization_matrix.json",
+        "data/v2/p19/r1_verification.json"
+      ],
+      "table_id": "tab22_verdict_synthesis",
+      "tex": "F:\\Progetti\\trace-spoof\\reports\\v2\\tables\\tab22_verdict_synthesis.tex"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+Detector,Polarity_Sign,Clean_Locked_Thr,Multichannel_Platt_a,Multichannel_Platt_b
+AASIST,1.0,,0.151492,0.569882
+RawNet2,-1.0,,0.086036,0.852613
+SSL-AASIST (XLS-R),1.0,,0.135361,-0.22524
+WavLM-Forensic,-1.0,,0.183382,-1.107823

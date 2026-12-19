@@ -1,0 +1,23 @@
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Symmetric common-offset DSP degradation conditions and D4 external conditions.}
+\label{tab:tab04_channel_conditions}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllll}
+\toprule
+\textbf{Condition} & \textbf{Codec} & \textbf{Bitrate\_kbps} & \textbf{BG\_SNR\_dB} & \textbf{Loudness} & \textbf{Cohorts} \\
+\midrule
+C0\_clean\_wav & PCM-16 WAV & 256 & None & -23 LUFS / -1 dBTP & D0, D1, D2, D3 \\
+C1\_opus\_16k & libopus & 16 & None & -23 LUFS / -1 dBTP & D0, D1, D2, D3 \\
+C2\_opus\_32k & libopus & 32 & None & -23 LUFS / -1 dBTP & D0, D1, D2, D3, D4 \\
+C3a\_bg15\_wav & PCM-16 WAV & 256 & +15 dB (P.56) & -23 LUFS / -1 dBTP & D0, D1, D2, D3 \\
+C3b\_bg05\_wav & PCM-16 WAV & 256 & +5 dB (P.56) & -23 LUFS / -1 dBTP & D0, D1, D2, D3, D4 \\
+C4a\_wild15\_opus32 & libopus & 32 & +15 dB (P.56) & -23 LUFS / -1 dBTP & D0, D1, D2, D3 \\
+C4b\_wild05\_opus32 & libopus & 32 & +5 dB (P.56) & -23 LUFS / -1 dBTP & D0, D1, D2, D3, D4 \\
+D4\_orig\_16k & Native resampled & Source & Native & Original (unnormalized) & D4 only (not labeled clean) \\
+D4\_norm\_lufs23 & PCM-16 WAV & 256 & Native & -23 LUFS / -1 dBTP & D4 only (not labeled clean) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

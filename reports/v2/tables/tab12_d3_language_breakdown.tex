@@ -1,0 +1,30 @@
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{D3 (Supertonic-3) English vs Italian EER and minDCF breakdown.}
+\label{tab:tab12_d3_language_breakdown}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+\textbf{Condition} & \textbf{Detector} & \textbf{EN\_EER\_pct} & \textbf{IT\_EER\_pct} & \textbf{Diff\_IT\_minus\_EN\_pp} & \textbf{EN\_minDCF} & \textbf{IT\_minDCF} \\
+\midrule
+C0\_clean\_wav & AASIST & 42.994 & 39.344 & -3.65 & 1 & 1 \\
+C0\_clean\_wav & RawNet2 & 0.75 & 0 & -0.75 & 0.0094 & 0 \\
+C0\_clean\_wav & SSL-AASIST (XLS-R) & 14.556 & 18.776 & 4.22 & 0.4169 & 0.5294 \\
+C0\_clean\_wav & WavLM-Forensic & 10.188 & 11.231 & 1.04 & 0.2881 & 0.2956 \\
+C2\_opus\_32k & AASIST & 42.688 & 38.596 & -4.09 & 1 & 1 \\
+C2\_opus\_32k & RawNet2 & 36.745 & 38.969 & 2.22 & 0.9062 & 0.8362 \\
+C2\_opus\_32k & SSL-AASIST (XLS-R) & 10.625 & 16.607 & 5.98 & 0.3044 & 0.4669 \\
+C2\_opus\_32k & WavLM-Forensic & 11.354 & 12.768 & 1.41 & 0.3287 & 0.3025 \\
+C3b\_bg05\_wav & AASIST & 48.385 & 48.646 & 0.26 & 0.9938 & 1 \\
+C3b\_bg05\_wav & RawNet2 & 28.862 & 29.986 & 1.12 & 0.5087 & 0.5281 \\
+C3b\_bg05\_wav & SSL-AASIST (XLS-R) & 29.911 & 35.412 & 5.5 & 0.7394 & 0.9519 \\
+C3b\_bg05\_wav & WavLM-Forensic & 47.697 & 42.422 & -5.28 & 0.9281 & 0.9412 \\
+C4b\_wild05\_opus32 & AASIST & 47.936 & 48.82 & 0.88 & 0.9938 & 1 \\
+C4b\_wild05\_opus32 & RawNet2 & 31.823 & 40.71 & 8.89 & 0.8237 & 0.8856 \\
+C4b\_wild05\_opus32 & SSL-AASIST (XLS-R) & 25.048 & 32.544 & 7.5 & 0.6544 & 0.91 \\
+C4b\_wild05\_opus32 & WavLM-Forensic & 45.975 & 42.007 & -3.97 & 0.9406 & 0.9175 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

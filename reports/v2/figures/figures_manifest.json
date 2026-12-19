@@ -1,0 +1,174 @@
+{
+  "figures": [
+    {
+      "fig_id": "fig01_architecture_pipeline",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig01_architecture_pipeline.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig01_architecture_pipeline.png",
+      "source_files": [
+        "PLAN_V2.md"
+      ],
+      "title": "TRACE-Spoof 2.0 gated architecture and blinding workflow"
+    },
+    {
+      "fig_id": "fig02_cohorts_overview",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig02_cohorts_overview.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig02_cohorts_overview.png",
+      "source_files": [
+        "data/v2/p17/d3_p17_summary.json",
+        "data/v2/p18/d4_p18_summary.json"
+      ],
+      "title": "Scale of masters, trials, and detector scores across D0–D4"
+    },
+    {
+      "fig_id": "fig03_duration_distributions",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig03_duration_distributions.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig03_duration_distributions.png",
+      "source_files": [
+        "data/v2/p9/d0_audio_quality.parquet",
+        "data/v2/p15/v2_audio_quality.parquet",
+        "data/v2/p17/d3_audio_quality.parquet"
+      ],
+      "title": "Master audio duration distributions across D0, D1+D2, and D3"
+    },
+    {
+      "fig_id": "fig04_wer_qc_distributions",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig04_wer_qc_distributions.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig04_wer_qc_distributions.png",
+      "source_files": [
+        "data/v2/p9/d0_audio_quality.parquet",
+        "data/v2/p15/v2_audio_quality.parquet",
+        "data/v2/p17/d3_audio_quality.parquet"
+      ],
+      "title": "ASR WER quality control distributions across cohorts"
+    },
+    {
+      "fig_id": "fig05_d2_eer_channels",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig05_d2_eer_channels.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig05_d2_eer_channels.png",
+      "source_files": [
+        "data/v2/p16/d2_p16_confirmation.json"
+      ],
+      "title": "D2 confirmatory EER across 7 symmetric common-offset channels"
+    },
+    {
+      "fig_id": "fig06_d2_mindcf_channels",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig06_d2_mindcf_channels.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig06_d2_mindcf_channels.png",
+      "source_files": [
+        "data/v2/p16/d2_p16_confirmation.json"
+      ],
+      "title": "D2 confirmatory minDCF across 7 symmetric common-offset channels"
+    },
+    {
+      "fig_id": "fig07_h1_diffusion_steps",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig07_h1_diffusion_steps.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig07_h1_diffusion_steps.png",
+      "source_files": [
+        "data/v2/p16/d2_p16_confirmation.json"
+      ],
+      "title": "H1 confirmatory diffusion-step effect (8 vs 32 steps) on D2 C0"
+    },
+    {
+      "fig_id": "fig08_h2_d0_origin",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig08_h2_d0_origin.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig08_h2_d0_origin.png",
+      "source_files": [
+        "data/v2/p11/d0_p11_statistics.json"
+      ],
+      "title": "H2 historical D0 exploratory designed vs cloned comparison"
+    },
+    {
+      "fig_id": "fig09_h3_channel_interactions",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig09_h3_channel_interactions.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig09_h3_channel_interactions.png",
+      "source_files": [
+        "data/v2/p16/d2_p16_confirmation.json"
+      ],
+      "title": "H3 noise x Opus interaction forest plot on D2"
+    },
+    {
+      "fig_id": "fig10_language_d3_en_it",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig10_language_d3_en_it.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig10_language_d3_en_it.png",
+      "source_files": [
+        "data/v2/p17/d3_p17_summary.json"
+      ],
+      "title": "D3 Supertonic-3 English vs Italian EER breakdown on C4b"
+    },
+    {
+      "fig_id": "fig11_det_curves_d2_c4b",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig11_det_curves_d2_c4b.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig11_det_curves_d2_c4b.png",
+      "source_files": [
+        "data/v2/p15/v2_scores.parquet",
+        "data/v2/p16/d1_frozen_calibration.json"
+      ],
+      "title": "DET curves on D2 C4b across all four detectors"
+    },
+    {
+      "fig_id": "fig12_thresholds_d1_lock",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig12_thresholds_d1_lock.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig12_thresholds_d1_lock.png",
+      "source_files": [
+        "data/v2/p16/d2_p16_confirmation.json"
+      ],
+      "title": "D1-frozen threshold calibration penalty across D2 channels"
+    },
+    {
+      "fig_id": "fig13_calibration_cllr",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig13_calibration_cllr.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig13_calibration_cllr.png",
+      "source_files": [
+        "data/v2/p16/d2_p16_confirmation.json",
+        "data/v2/p17/d3_p17_summary.json"
+      ],
+      "title": "Cllr vs minCllr calibration cost on D2 and D3 C4b"
+    },
+    {
+      "fig_id": "fig14_rq7_spectral_occlusion",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig14_rq7_spectral_occlusion.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig14_rq7_spectral_occlusion.png",
+      "source_files": [
+        "data/v2/p11/d0_p11_statistics.json"
+      ],
+      "title": "RQ7 spectral occlusion sensitivity profile on D0"
+    },
+    {
+      "fig_id": "fig15_rq6_identity_ecapa",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig15_rq6_identity_ecapa.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig15_rq6_identity_ecapa.png",
+      "source_files": [
+        "data/v2/p11/d0_p11_statistics.json"
+      ],
+      "title": "RQ6 ECAPA-TDNN identity manifold summary on D0"
+    },
+    {
+      "fig_id": "fig16_p13_power_curves",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig16_p13_power_curves.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig16_p13_power_curves.png",
+      "source_files": [
+        "data/v2/p13/p13_power_simulations.json"
+      ],
+      "title": "P13 hierarchical power vs active compute hours for design finalists"
+    },
+    {
+      "fig_id": "fig17_cross_cohort_generalization",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig17_cross_cohort_generalization.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig17_cross_cohort_generalization.png",
+      "source_files": [
+        "data/v2/p18/generalization_matrix.json"
+      ],
+      "title": "Cross-cohort C4b EER generalization across D0, D2, D3, and D4"
+    },
+    {
+      "fig_id": "fig18_verdict_synthesis",
+      "pdf": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig18_verdict_synthesis.pdf",
+      "png": "F:\\Progetti\\trace-spoof\\reports\\v2\\figures\\fig18_verdict_synthesis.png",
+      "source_files": [
+        "data/v2/p18/generalization_matrix.json"
+      ],
+      "title": "Unified degradation vs calibration drift synthesis across D2, D3, and D4"
+    }
+  ],
+  "n_figures": 18
+}

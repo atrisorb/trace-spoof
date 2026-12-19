@@ -1,0 +1,5 @@
+Detector,Architecture,Precision,GTX1650_Batch,D1_Polarity_Sign,Training_Base,D4_Overlap_Status
+AASIST,Raw waveform GNN,FP32,8,1.0,ASVspoof 2019 LA,PLAUSIBLE_INDEPENDENT
+RawNet2,Raw waveform SincNet-GRU,FP32,8,-1.0,ASVspoof 2019 LA,PLAUSIBLE_INDEPENDENT
+SSL-AASIST (XLS-R),XLS-R 300M + AASIST,FP16,8,1.0,ASVspoof 2019 LA + SSL pretrain,PLAUSIBLE_INDEPENDENT
+WavLM-Forensic,WavLM-Large + Forensic Head,FP16,12,-1.0,Multi-corpus + SSL pretrain,PLAUSIBLE_INDEPENDENT

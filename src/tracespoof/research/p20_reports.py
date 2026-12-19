@@ -110,6 +110,7 @@ def _build_en_report_tex(ctx: dict[str, Any]) -> str:
     d2_c4b_wlm = _fmt(ceer.get("D2", {}).get("C4b_wild05_opus32", {}).get("wavlm_forensic"))
     d3_c4b_ssl = _fmt(ceer.get("D3", {}).get("C4b_wild05_opus32", {}).get("ssl_aasist_xlsr"))
     d3_c4b_raw = _fmt(ceer.get("D3", {}).get("C4b_wild05_opus32", {}).get("rawnet2"))
+    d4_c4b_wlm = _fmt(ceer.get("D4", {}).get("C4b_wild05_opus32", {}).get("wavlm_forensic"))
     d4_c4b_ssl = _fmt(ceer.get("D4", {}).get("C4b_wild05_opus32", {}).get("ssl_aasist_xlsr"))
     d4_c4b_raw = _fmt(ceer.get("D4", {}).get("C4b_wild05_opus32", {}).get("rawnet2"))
     d4_n = p18.get("n_masters", 0)
@@ -130,7 +131,7 @@ def _build_en_report_tex(ctx: dict[str, Any]) -> str:
 \clearpage
 
 \begin{{abstract}}
-We present \textbf{{TRACE-Spoof 2.0}}, a preregistered, rights-first, multi-cohort evaluation of four open-weight audio deepfake detectors (\texttt{{AASIST}}, \texttt{{RawNet2}}, \texttt{{SSL-AASIST (XLS-R)}}, and \texttt{{WavLM-Forensic}}) across 136,416 detector scores spanning five cohorts (\texttt{{D0}} historical exploratory, \texttt{{D1}} calibration lock, \texttt{{D2}} confirmatory blinded, \texttt{{D3}} cross-generator Supertonic-3 ONNX CPU, and \texttt{{D4}} external MLAAD-tiny + disjoint MLS English). Unlike single-corpus benchmarks that conflate exploratory tuning with confirmation, TRACE-Spoof 2.0 freezes all detector polarities, clean-locked thresholds, and multichannel Platt calibration parameters on \texttt{{D1}} ($N=12$ speakers) prior to unblinding \texttt{{D2}} ($N=48$ speakers, 576 prompts, Scenario B without unauthorized voice cloning), and applies zero recalibration across \texttt{{D3}} and \texttt{{D4}}. Three central findings emerge: (1) on \texttt{{D2}}, increasing OmniVoice diffusion steps ($8 \to 32$, H1) significantly degrades SSL detectors (\texttt{{SSL-AASIST}} $+8.91$ pp EER, \texttt{{WavLM}} $+6.21$ pp, $p_{{\text{{adj}}}}=0.0018$) while \texttt{{RawNet2}} remains step-invariant ($+0.37$ pp, equivalent within $\pm 3$ pp); (2) on \texttt{{D2}} \texttt{{C4b}} (5 dB background noise + Opus 32 kbps), \texttt{{RawNet2}} achieves {d2_c4b_raw}\% EER vs {d2_c4b_wlm}\% for \texttt{{WavLM-Forensic}} (contrary to H4 from \texttt{{D0}}), yet suffers severe Opus calibration shift under \texttt{{D1}}-frozen thresholds ($\text{{actDCF}} \approx 1.66\text{{--}}1.77$); and (3) \textbf{{detector rankings reverse across generators}}: on \texttt{{D3}} (Supertonic-3, \texttt{{C4b}}), \texttt{{SSL-AASIST (XLS-R)}} leads at {d3_c4b_ssl}\% EER ahead of \texttt{{RawNet2}} ({d3_c4b_raw}\%), and on \texttt{{D4}} ({d4_n} external masters across {d4_gen} MLAAD-tiny models, \texttt{{C4b}}), \texttt{{SSL-AASIST}} reaches {d4_c4b_ssl}\% vs {d4_c4b_raw}\% for \texttt{{RawNet2}}. All {r1_cells} cohort$\times$detector$\times$condition cells are numerically verified on CPU (R1). Independent third-party code replication has not yet been performed and is explicitly separated from external data validation (\texttt{{D4}}).
+We present \textbf{{TRACE-Spoof 2.0}}, a preregistered, rights-first, multi-cohort evaluation of four open-weight audio deepfake detectors (\texttt{{AASIST}}, \texttt{{RawNet2}}, \texttt{{SSL-AASIST (XLS-R)}}, and \texttt{{WavLM-Forensic}}) across 136,416 detector scores spanning five cohorts (\texttt{{D0}} historical exploratory, \texttt{{D1}} calibration lock, \texttt{{D2}} confirmatory blinded, \texttt{{D3}} cross-generator Supertonic-3 ONNX CPU, and \texttt{{D4}} external MLAAD-tiny + disjoint MLS English). Unlike single-corpus benchmarks that conflate exploratory tuning with confirmation, TRACE-Spoof 2.0 freezes all detector polarities, clean-locked thresholds, and multichannel Platt calibration parameters on \texttt{{D1}} ($N=12$ speakers) prior to unblinding \texttt{{D2}} ($N=48$ speakers, 576 prompts, Scenario B without unauthorized voice cloning), and applies zero recalibration across \texttt{{D3}} and \texttt{{D4}}. Three central findings emerge: (1) on \texttt{{D2}}, increasing OmniVoice diffusion steps ($8 \to 32$, H1) significantly degrades SSL detectors (\texttt{{SSL-AASIST}} $+8.91$ pp EER, \texttt{{WavLM}} $+6.21$ pp, $p_{{\text{{adj}}}}=0.0018$) while \texttt{{RawNet2}} remains step-invariant ($+0.37$ pp, equivalent within $\pm 3$ pp); (2) on \texttt{{D2}} \texttt{{C4b}} (5 dB background noise + Opus 32 kbps), \texttt{{RawNet2}} achieves {d2_c4b_raw}\% EER vs {d2_c4b_wlm}\% for \texttt{{WavLM-Forensic}} (contrary to H4 from \texttt{{D0}}), yet suffers severe Opus calibration shift under \texttt{{D1}}-frozen thresholds ($\text{{actDCF}} \approx 1.66\text{{--}}1.77$); and (3) \textbf{{detector rankings reverse across every generator cohort}}: on \texttt{{D3}} (Supertonic-3, \texttt{{C4b}}), \texttt{{SSL-AASIST (XLS-R)}} leads at {d3_c4b_ssl}\% EER ahead of \texttt{{RawNet2}} ({d3_c4b_raw}\%), whereas on \texttt{{D4}} ({d4_n} external masters across {d4_gen} MLAAD-tiny models, \texttt{{C4b}}), \texttt{{WavLM-Forensic}} leads at {d4_c4b_wlm}\% ahead of \texttt{{RawNet2}} ({d4_c4b_raw}\%) and \texttt{{SSL-AASIST}} ({d4_c4b_ssl}\%), while SSL architectures consistently preserve low \texttt{{D1}}-frozen calibration drift ($\le 0.15$) compared to severe raw-waveform drift ($+0.65\text{{--}}1.19$). All {r1_cells} cohort$\times$detector$\times$condition cells are numerically verified on CPU (R1). Independent third-party code replication has not yet been performed and is explicitly separated from external data validation (\texttt{{D4}}).
 \end{{abstract}}
 
 \section{{Executive Summary and Scientific Contributions}}
@@ -228,7 +229,7 @@ To test whether \texttt{{D2}} rankings generalize to an unrelated synthesis arch
 {_fig_block("fig10_language_d3_en_it", "D3 Supertonic-3 English vs. Italian EER breakdown on C4b.")}
 
 \subsection{{D4 — External Corpus MLAAD-tiny + Disjoint MLS EN (P18)}}
-Full \texttt{{mueller91/MLAAD}} is access-gated (HTTP 403); \texttt{{P18}} therefore used the official ungated \texttt{{mueller91/MLAAD-tiny}} (\texttt{{CC-BY-NC-4.0}}, {d4_gen} distinct modern English TTS models, documenting explicitly that Italian \texttt{{fake/it}} is unavailable in the ungated subset) paired with speaker- and hash-disjoint English bonafide clips from \texttt{{parler-tts/mls\_eng}} (\texttt{{test}} split), yielding {d4_n} balanced masters across 5 conditions (4,970 trials, 19,880 scores). Evaluated with \texttt{{D1}}-frozen calibration, \texttt{{D4}} confirms the cross-generator reversal observed on \texttt{{D3}}: \texttt{{SSL-AASIST (XLS-R)}} achieves {d4_c4b_ssl}\% EER on \texttt{{C4b}} vs. {d4_c4b_raw}\% for \texttt{{RawNet2}}.
+Full \texttt{{mueller91/MLAAD}} is access-gated (HTTP 403); \texttt{{P18}} therefore used the official ungated \texttt{{mueller91/MLAAD-tiny}} (\texttt{{CC-BY-NC-4.0}}, {d4_gen} distinct modern English TTS models, documenting explicitly that Italian \texttt{{fake/it}} is unavailable in the ungated subset) paired with speaker- and hash-disjoint English bonafide clips from \texttt{{parler-tts/mls\_eng}} (\texttt{{test}} split), yielding {d4_n} balanced masters across 5 conditions (4,970 trials, 19,880 scores). Evaluated with \texttt{{D1}}-frozen calibration, \texttt{{D4}} reveals a third distinct leader on \texttt{{C4b}}: \texttt{{WavLM-Forensic}} leads at {d4_c4b_wlm}\% EER (and 19.05\% on \texttt{{D4\_norm\_lufs23}}, 18.38\% on \texttt{{C2}}), ahead of \texttt{{RawNet2}} ({d4_c4b_raw}\%) and \texttt{{SSL-AASIST (XLS-R)}} ({d4_c4b_ssl}\%). Across all three out-of-sample cohorts (\texttt{{D2}}, \texttt{{D3}}, \texttt{{D4}}), SSL detectors maintain near-zero calibration drift ($+0.02\text{{--}}0.15$) while raw-waveform detectors suffer severe \texttt{{actDCF}} inflation ($+0.65\text{{--}}1.19$).
 
 {_tab_input("tab13_d4_metrics")}
 
@@ -292,6 +293,7 @@ def _build_it_synthesis_tex(ctx: dict[str, Any]) -> str:
     d2_wlm = _fmt(ceer.get("D2", {}).get("C4b_wild05_opus32", {}).get("wavlm_forensic"))
     d3_ssl = _fmt(ceer.get("D3", {}).get("C4b_wild05_opus32", {}).get("ssl_aasist_xlsr"))
     d3_raw = _fmt(ceer.get("D3", {}).get("C4b_wild05_opus32", {}).get("rawnet2"))
+    d4_wlm = _fmt(ceer.get("D4", {}).get("C4b_wild05_opus32", {}).get("wavlm_forensic"))
     d4_ssl = _fmt(ceer.get("D4", {}).get("C4b_wild05_opus32", {}).get("ssl_aasist_xlsr"))
     d4_raw = _fmt(ceer.get("D4", {}).get("C4b_wild05_opus32", {}).get("rawnet2"))
     d4_n = p18.get("n_masters", 0)
@@ -346,8 +348,8 @@ def _build_it_synthesis_tex(ctx: dict[str, Any]) -> str:
             ),
             _card(
                 "H4 — Robustezza relativa su C3b/C4b e Generalizzazione (D2 vs D3 vs D4)",
-                "CONTRARIA a D0 su D2 (RawNet2 supera WavLM), ma INVERSIONE DI RANKING su D3 e D4 (SSL-AASIST primo).",
-                f"D2 C4b: RawNet2 {d2_raw}% vs WavLM {d2_wlm}%; D3 C4b: SSL-AASIST {d3_ssl}% vs RawNet2 {d3_raw}%; D4 C4b: SSL-AASIST {d4_ssl}% vs RawNet2 {d4_raw}%.",
+                "CONTRARIA a D0 su D2 (RawNet2 supera WavLM), ma INVERSIONE TOTALE DI RANKING tra D2, D3 e D4 (tre vincitori diversi).",
+                f"D2 C4b: RawNet2 {d2_raw}% (#1) vs WavLM {d2_wlm}%; D3 C4b: SSL-AASIST {d3_ssl}% (#1) vs RawNet2 {d3_raw}%; D4 C4b: WavLM {d4_wlm}% (#1) vs RawNet2 {d4_raw}% vs SSL-AASIST {d4_ssl}%.",
                 "Su D2: RawNet2 vs WavLM -20.56 pp su C4b (p_adj=0.0018). Inversione netta su D3 e D4.",
                 f"D2 (67,704 score), D3 Supertonic-3 ({p17.get('n_synthetic_scores', 17920)} score), D4 MLAAD-tiny ({d4_n} master, {d4_gen} generatori).",
                 "Il ranking di un singolo generatore NON generalizza a generatori diversi.",
@@ -459,7 +461,7 @@ def _build_supplement_tex(ctx: dict[str, Any]) -> str:
 
     return rf"""\documentclass[10pt,a4paper]{{article}}
 \usepackage[margin=1.9cm]{{geometry}}
-\usepackage{{booktabs,graphicx,hyperref,amsmath,amssymb,float}}
+\usepackage{{booktabs,graphicx,hyperref,amsmath,amssymb,xcolor,float}}
 \hypersetup{{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black}}
 \title{{\textbf{{TRACE-Spoof 2.0 — Technical Supplement}}\\ \large Complete Programmatic Tables (T01--T22), Figures (F01--F18), Protocol \& Audit Trail}}
 \author{{TRACE-Spoof 2.0 Research Program (Benchmark v2.0 / Toolkit v1.0.0)}}

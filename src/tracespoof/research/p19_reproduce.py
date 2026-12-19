@@ -101,8 +101,8 @@ def _verify_v2_cohort_r1(
 
     if cohort_id == "D2":
         tdf = tdf[tdf["cohort_id"] == "D2"].copy()
-        if "is_repeat" in tdf.columns:
-            tdf = tdf[~tdf["is_repeat"].astype(bool)].copy()
+        if "realization_idx" in tdf.columns:
+            tdf = tdf[tdf["realization_idx"] == 0].copy()
         merged = tdf.merge(sdf[["trial_id", "detector_id", "llr_score"]], on="trial_id", how="inner")
     elif cohort_id == "D3":
         assert extra_bonafide_scores_path is not None and extra_bonafide_trials_path is not None
@@ -187,26 +187,37 @@ def _run_r2_cpu_inference_check(paths: ResearchPaths, n_samples: int = 8) -> dic
     results: dict[str, Any] = {"performed": True, "device": "cpu", "n_authorized_wavs": len(wav_paths), "detectors": {}}
 
     from tracespoof.config import load_configs
-    from tracespoof.detectors.runner import load_detector
+    from tracespoof.detectors.framing import extract_deterministic_crops
+    from tracespoof.detectors.zoo import build_detector
+    import soundfile as sf
 
     cfg = load_configs(project_root=paths.project_root)
+    crops_by_trial: dict[str, list[np.ndarray]] = {}
+    for tid, wp in zip(c0_phantom["trial_id"].tolist(), wav_paths, strict=True):
+        wav, sr = sf.read(wp, dtype="float32")
+        if wav.ndim > 1:
+            wav = wav.mean(axis=1)
+        crops_by_trial[tid] = extract_deterministic_crops(wav, sr=sr)
+
     for det_id in ("aasist", "rawnet2"):
         det_cfg = cfg.detectors.detectors[det_id]
-        det = load_detector(det_cfg, device="cpu")
+        det = build_detector(det_id, det_cfg, paths.project_root)
+        det.load(device="cpu")
         try:
-            preds = det.score_batch(wav_paths)
+            ref_map = dict(
+                sdf[(sdf["detector_id"] == det_id) & (sdf["trial_id"].isin(c0_phantom["trial_id"]))][
+                    ["trial_id", "llr_score"]
+                ].values
+            )
+            diffs: list[float] = []
+            for tid in c0_phantom["trial_id"].tolist():
+                if tid not in ref_map:
+                    continue
+                crop_scores = det.score_batch(crops_by_trial[tid])
+                agg_score = float(np.mean(crop_scores))
+                diffs.append(abs(agg_score - float(ref_map[tid])))
         finally:
             det.unload()
-        ref_map = dict(
-            sdf[(sdf["detector_id"] == det_id) & (sdf["trial_id"].isin(c0_phantom["trial_id"]))][
-                ["trial_id", "llr_score"]
-            ].values
-        )
-        diffs = [
-            abs(float(pred.llr_score) - float(ref_map[tid]))
-            for tid, pred in zip(c0_phantom["trial_id"].tolist(), preds, strict=True)
-            if tid in ref_map
-        ]
         results["detectors"][det_id] = {
             "n_compared": len(diffs),
             "median_abs_diff_llr": round(float(np.median(diffs)), 6) if diffs else None,

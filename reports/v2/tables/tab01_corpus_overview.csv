@@ -1,0 +1,6 @@
+Cohort,Role,Languages,Speakers,Masters,Trials,Scores,Tier
+D0,Historical Exploratory,"EN, IT",4,528,3696,14784,Restricted (audio) / Reproducible (scores)
+D1,Calibration & Threshold Lock,"EN, IT",12,576,4032,16128,Reproducible (scores) / Open (C0 Phantom)
+D2,Confirmatory Blinded (Scenario B),"EN, IT",48,2418,16926,67704,Reproducible (scores) / Open (C0 Phantom)
+D3,Cross-Generator (Supertonic-3),"EN, IT",48,640,4480,17920,Reproducible (scores)
+D4,External Corpus (MLAAD-tiny + MLS),EN,497,994,4970,19880,Restricted (CC-BY-NC audio) / Reproducible (scores)

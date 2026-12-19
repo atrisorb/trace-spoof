@@ -1,0 +1,5 @@
+Detector,QC_Delta_EER_pp,FP16_vs_FP32_MaxDiff,LOSO_Range_pp,Framing_Delta_pp
+AASIST,,,,
+RawNet2,,,,
+SSL-AASIST (XLS-R),,,,
+WavLM-Forensic,,,,

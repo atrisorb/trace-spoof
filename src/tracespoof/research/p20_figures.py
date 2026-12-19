@@ -308,8 +308,8 @@ def generate_all_figures(db: ResearchDB, paths: ResearchPaths) -> dict[str, Any]
     if t_p15.exists() and s_p15.exists():
         tdf = pq.read_table(t_p15).to_pandas()
         tdf = tdf[(tdf["cohort_id"] == "D2") & (tdf["condition_id"] == "C4b_wild05_opus32")].copy()
-        if "is_repeat" in tdf.columns:
-            tdf = tdf[~tdf["is_repeat"].astype(bool)]
+        if "realization_idx" in tdf.columns:
+            tdf = tdf[tdf["realization_idx"] == 0]
         sdf = pq.read_table(s_p15).to_pandas()
         m_det = tdf[["trial_id", "label"]].merge(sdf[["trial_id", "detector_id", "llr_score"]], on="trial_id", how="inner")
         for d in DETECTOR_ORDER:

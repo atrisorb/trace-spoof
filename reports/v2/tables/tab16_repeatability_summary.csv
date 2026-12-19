@@ -1,0 +1,3 @@
+Cohort,Paired_Scores,Median_Abs_Delta_LLR,P90_Abs_Delta_LLR,Interpretation
+D2 (OmniVoice 5% duplicates),2520,0.0,0.0,Deterministic under identical parameters
+D3 (Supertonic-3 r0 vs r1),8960,0.3604,2.0224,Genuine stochastic synthesis variance
